@@ -31,14 +31,14 @@ test('sawtooth scheduler enforces 0-4F confidence zone and 2-block breather afte
   assert.equal(early.tpl.diff, 'normal');
   assert.equal(early.windDir, 0);
 
-  // Floor 6 unlocks slippery wide_monitor and triggers breather
+  // Floor 6 unlocks slippery tea_tray and triggers breather
   const slip = pickNextBlockSpec(6, 'box', 0, () => 0.05);
-  assert.equal(slip.tpl.id, 'wide_monitor');
+  assert.equal(slip.tpl.id, 'tea_tray');
   assert.equal(slip.tpl.slippery, true);
   assert.equal(slip.triggersBreather, true);
 
   // During breather valley (breatherLeft > 0), guaranteed calm normal block
-  const calm = pickNextBlockSpec(20, 'wide_monitor', 2, () => 0.05);
+  const calm = pickNextBlockSpec(20, 'tea_tray', 2, () => 0.05);
   assert.equal(calm.tpl.diff, 'normal');
   assert.equal(calm.windDir, 0);
 });

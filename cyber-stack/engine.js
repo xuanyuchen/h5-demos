@@ -11,14 +11,14 @@ export const BLOCK_TYPES = [
   { id: 'keyboard', label: 'RGB机械键盘', w: 224, h: 114, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'crt', label: '复古CRT屏', w: 196, h: 170, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'cat', label: '霓虹墨镜黑猫', w: 168, h: 155, diff: 'normal', scoreMult: 1, slippery: false },
-  { id: 'wide_monitor', label: '打滑带鱼屏', w: 268, h: 120, diff: 'slippery', scoreMult: 1.5, slippery: true },
-  { id: 'tall_pc', label: '水冷RGB主机塔', w: 108, h: 216, diff: 'tall', scoreMult: 2, slippery: false }
+  { id: 'tea_tray', label: '下午茶托盘', w: 268, h: 118, diff: 'slippery', scoreMult: 1.5, slippery: true },
+  { id: 'tall_boba', label: '巨无霸珍奶', w: 106, h: 222, diff: 'tall', scoreMult: 2, slippery: false }
 ];
 
 // Gentle Arithmetic-Increment 100-Floor Ladder (+5, +6, +7, +8, +9, +10, +11, +12, +14, +18)
 export const MILESTONE_LIST = [
-  { floor: 5, stage: 1, name: '霓虹高空区', title: '🚀 5 层突破 · 霓虹升空！', sub: '解锁新挑战：打滑带鱼屏 · 赠 🧲 磁吸 +1', color: '#00f5ff' },
-  { floor: 11, stage: 2, name: '赛博云海月', title: '⚡ 11 层突破 · 冲出云海！', sub: '蒸汽波巨月升起 · 解锁水冷主机塔 · 赠 🧲 +1', color: '#ff2bd6' },
+  { floor: 5, stage: 1, name: '霓虹高空区', title: '🚀 5 层突破 · 霓虹升空！', sub: '解锁新挑战：打滑下午茶托盘 · 赠 🧲 磁吸 +1', color: '#00f5ff' },
+  { floor: 11, stage: 2, name: '赛博云海月', title: '⚡ 11 层突破 · 冲出云海！', sub: '蒸汽波巨月升起 · 解锁巨无霸珍奶 · 赠 🧲 +1', color: '#ff2bd6' },
   { floor: 18, stage: 3, name: '平流层风廊', title: '🌬️ 18 层突破 · 平流层风廊！', sub: '解锁高空赛博侧风 · 赠 🧲 +1', color: '#38bdf8' },
   { floor: 26, stage: 4, name: '极光流星带', title: '🌌 26 层突破 · 极光流星雨！', sub: '解锁变速霓虹爪 · 赠 🧲 +1', color: '#a855f7' },
   { floor: 35, stage: 5, name: '近地轨道站', title: '🛰️ 35 层突破 · 近地轨道站！', sub: '解锁低重力缓降 · 赠 🧲 +1', color: '#00f5ff' },
@@ -41,7 +41,7 @@ export const CAREER_RANKS = [
 ];
 
 export function getHeightStage(floors) {
-  let current = { stage: 0, name: '雨夜写字楼', nextFloor: 5 };
+  let current = { stage: 0, name: '霓虹夜景工位', nextFloor: 5 };
   for (let i = 0; i < MILESTONE_LIST.length; i++) {
     const m = MILESTONE_LIST[i];
     if (floors >= m.floor) {
@@ -111,20 +111,20 @@ export function pickNextBlockSpec(floors, lastKind, breatherLeft, rng = Math.ran
   }
 
   const roll = rng();
-  // 5F+: Slippery Ultrawide Monitor (~17% chance)
-  if (roll < 0.17 && lastKind !== 'wide_monitor') {
+  // 5F+: Slippery Afternoon Tea Tray (~17% chance)
+  if (roll < 0.17 && lastKind !== 'tea_tray') {
     return {
-      tpl: BLOCK_TYPES.find(b => b.id === 'wide_monitor'),
+      tpl: BLOCK_TYPES.find(b => b.id === 'tea_tray'),
       windDir: 0,
       variableSpeed: false,
       lowGravity: false,
       triggersBreather: true
     };
   }
-  // 11F+: Tall Narrow Water-Cooled PC Tower (~17% chance)
-  if (floors >= 11 && roll >= 0.17 && roll < 0.34 && lastKind !== 'tall_pc') {
+  // 11F+: Tall Narrow Giant Boba Cup (~17% chance)
+  if (floors >= 11 && roll >= 0.17 && roll < 0.34 && lastKind !== 'tall_boba') {
     return {
-      tpl: BLOCK_TYPES.find(b => b.id === 'tall_pc'),
+      tpl: BLOCK_TYPES.find(b => b.id === 'tall_boba'),
       windDir: 0,
       variableSpeed: false,
       lowGravity: false,
@@ -335,7 +335,7 @@ export function stepStackGame(state, dt, rng = Math.random) {
 
   if (Math.abs(dx) > maxSafeOffset) {
     const dir = dx >= 0 ? 1 : -1;
-    const reasonText = block.slippery ? '💥 带鱼屏打滑溜走了！' : '💥 重心歪了塌房！';
+    const reasonText = block.slippery ? '💥 下午茶托盘打滑翻车！' : '💥 重心歪了塌房！';
     return {
       ...state,
       status: 'lost',
@@ -426,9 +426,9 @@ export function stepStackGame(state, dt, rng = Math.random) {
     : isPerfect
       ? (combo >= 3 ? `⚡ PERFECT ×${combo}! +${pts}` : `✓ PERFECT! +${pts}`)
       : block.slippery
-        ? `🖥️ 带鱼屏刹住了! +${pts}`
+        ? `🧁 托盘端稳了! +${pts}`
         : block.diff === 'tall'
-          ? `🔥 水冷塔稳住 ×2! +${pts}`
+          ? `🧋 巨无霸珍奶稳住 ×2! +${pts}`
           : `✓ +${pts}`;
 
   const nextStateBase = {
