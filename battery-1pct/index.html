@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>最后 1% 电量求生</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🪫</text></svg>" />
+  <style>
+    :root {
+      --bg: #090b10;
+      --card: #141824;
+      --card2: #1c2233;
+      --red: #ff3b30;
+      --green: #30d158;
+      --amber: #ff9f0a;
+      --blue: #0a84ff;
+      --text: #f5f7ff;
+      --muted: #8e98b0;
+      --border: rgba(255,255,255,0.09);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #040508; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+      overflow: hidden; touch-action: manipulation;
+    }
+    .phone {
+      position: relative;
+      width: 100%; max-width: 430px; height: 100dvh; margin: 0 auto;
+      background: radial-gradient(circle at top, #151b2c 0%, var(--bg) 55%);
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      transition: filter 0.35s ease;
+    }
+    .phone.dim-low { filter: brightness(0.76); }
+    .phone.shake { animation: shake 0.28s ease; }
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    /* Status bar */
+    .statusbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: calc(12px + env(safe-area-inset-top)) 18px 8px;
+      font-size: 13px; font-weight: 600; color: var(--text);
+    }
+    .bat-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 59, 48, 0.18); border: 1px solid rgba(255,59,48,0.6);
+      color: #ff6961; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+      animation: blink 1s infinite;
+    }
+    @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.45; } }
+    .bat-icon {
+      width: 22px; height: 11px; border: 1.5px solid #ff6961; border-radius: 3px;
+      position: relative; padding: 1.5px;
+    }
+    .bat-icon::after {
+      content: ""; position: absolute; right: -4px; top: 2.5px;
+      width: 2.5px; height: 4px; background: #ff6961; border-radius: 0 2px 2px 0;
+    }
+    .bat-fill { width: 12%; height: 100%; background: var(--red); border-radius: 1px; }
+
+    /* Top HUD */
+    .hud {
+      padding: 6px 18px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .timer-box {
+      display: flex; align-items: baseline; gap: 6px;
+    }
+    .timer-num {
+      font-size: 32px; font-weight: 800; font-variant-numeric: tabular-nums; color: #ff5c52;
+      letter-spacing: -0.5px;
+    }
+    .timer-unit { font-size: 12px; color: var(--muted); }
+    .steps {
+      display: flex; gap: 6px;
+    }
+    .step-dot {
+      padding: 4px 8px; border-radius: 8px; font-size: 11px; font-weight: 600;
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+    }
+    .step-dot.active { background: rgba(10,132,255,0.2); color: #64b5ff; border-color: rgba(10,132,255,0.5); }
+    .step-dot.done { background: rgba(48,209,88,0.18); color: var(--green); border-color: rgba(48,209,88,0.45); }
+
+    /* Floating toast */
+    .toast {
+      position: absolute; top: 96px; left: 50%; transform: translateX(-50%) translateY(-10px);
+      background: rgba(20,24,36,0.96); border: 1px solid var(--border);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 40; white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.good { color: var(--green); border-color: rgba(48,209,88,0.5); }
+    .toast.bad { color: #ff6961; border-color: rgba(255,59,48,0.5); }
+
+    /* Main stage */
+    .stage {
+      flex: 1; padding: 10px 18px 24px; display: flex; flex-direction: column; justify-content: center;
+      overflow-y: auto;
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 20px; box-shadow: 0 18px 40px rgba(0,0,0,0.45);
+    }
+    .card h1 { margin: 0 0 10px; font-size: 24px; line-height: 1.25; }
+    .card h2 { margin: 0 0 8px; font-size: 19px; }
+    .sub { color: var(--muted); font-size: 13.5px; line-height: 1.55; margin: 0 0 16px; }
+
+    .btn {
+      width: 100%; border: none; border-radius: 14px; padding: 15px 16px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-red { background: linear-gradient(135deg, #ff3b30, #ff6259); color: #fff; }
+    .btn-blue { background: linear-gradient(135deg, #0a84ff, #3b9eff); color: #fff; }
+    .btn-ghost { background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+
+    /* Mission 1: QR Hold */
+    .qr-wrap {
+      display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 14px 0;
+    }
+    .qr-box {
+      width: 176px; height: 176px; background: #fff; border-radius: 16px; padding: 12px;
+      position: relative; display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px;
+      cursor: pointer;
+    }
+    .qr-cell { background: #111; border-radius: 2px; }
+    .qr-cell.w { background: transparent; }
+    .qr-scanline {
+      position: absolute; left: 8px; right: 8px; height: 3px; background: var(--green);
+      box-shadow: 0 0 10px var(--green); top: 10%; opacity: 0;
+    }
+    .qr-box.holding .qr-scanline { opacity: 1; animation: scan 0.8s linear infinite; }
+    @keyframes scan { 0% { top: 10%; } 100% { top: 88%; } }
+    .hold-bar {
+      width: 100%; height: 10px; background: var(--card2); border-radius: 999px; overflow: hidden;
+    }
+    .hold-fill { width: 0%; height: 100%; background: var(--green); transition: width 0.05s linear; }
+
+    /* Mission 2: Exit selector */
+    .exit-list { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+    .exit-btn {
+      text-align: left; background: var(--card2); border: 1px solid var(--border);
+      color: var(--text); padding: 14px 15px; border-radius: 14px; font-size: 14.5px; font-weight: 600;
+      cursor: pointer;
+    }
+    .exit-btn:active { background: rgba(10,132,255,0.2); border-color: var(--blue); }
+
+    /* Mission 3: Plate memory + keypad */
+    .plate-banner {
+      background: linear-gradient(135deg, #0d5bd9, #1b78ff);
+      border: 2px solid rgba(255,255,255,0.8);
+      border-radius: 12px; padding: 12px; text-align: center;
+      font-size: 26px; font-weight: 900; letter-spacing: 3px; margin: 10px 0 14px;
+    }
+    .plate-banner.masked { background: var(--card2); border-color: var(--border); color: var(--muted); letter-spacing: 2px; font-size: 18px; }
+    .digit-slots {
+      display: flex; justify-content: center; gap: 12px; margin-bottom: 14px;
+    }
+    .slot {
+      width: 54px; height: 58px; border-radius: 12px; background: var(--card2);
+      border: 1.5px solid var(--blue); display: flex; align-items: center; justify-content: center;
+      font-size: 26px; font-weight: 800;
+    }
+    .keypad {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    }
+    .key {
+      background: var(--card2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 13px 0; font-size: 19px; font-weight: 700; cursor: pointer;
+    }
+    .key:active { background: rgba(255,255,255,0.16); }
+
+    /* Evil Popup Modal */
+    .popup-mask {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.78);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+      padding: 20px; z-index: 50;
+    }
+    .popup-mask.open { display: flex; }
+    .popup-card {
+      position: relative; width: 100%; background: #1d2233;
+      border: 1.5px solid rgba(255,159,10,0.65); border-radius: 20px; padding: 28px 20px 20px;
+      text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,0.7);
+      animation: pop 0.18s ease-out;
+    }
+    @keyframes pop { from { transform: scale(0.88); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    .popup-badge {
+      display: inline-block; font-size: 11px; font-weight: 700; color: #ffd60a;
+      background: rgba(255,214,10,0.14); padding: 3px 9px; border-radius: 999px; margin-bottom: 8px;
+    }
+    .popup-card h3 { margin: 4px 0 8px; font-size: 20px; }
+    .popup-card p { margin: 0 0 18px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+    .safe-x {
+      position: absolute; background: rgba(255,255,255,0.14); color: #d8dff0;
+      border: 1px solid rgba(255,255,255,0.22); border-radius: 999px;
+      padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    }
+    .safe-x.c0 { top: 10px; left: 10px; }
+    .safe-x.c1 { top: 10px; right: 10px; }
+    .safe-x.c2 { bottom: 10px; left: 10px; }
+    .safe-x.c3 { bottom: 10px; right: 10px; }
+    .popup-card.has-bottom-x { padding-bottom: 46px; }
+
+    /* Result card */
+    .result-badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 800;
+      margin-bottom: 10px;
+    }
+    .result-badge.win { background: rgba(48,209,88,0.18); color: var(--green); }
+    .result-badge.lose { background: rgba(255,59,48,0.18); color: #ff6961; }
+    .stat-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 14px 0 18px;
+    }
+    .stat-cell {
+      background: var(--card2); border-radius: 12px; padding: 10px 6px; text-align: center;
+    }
+    .stat-val { font-size: 18px; font-weight: 800; }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .btn-row { display: flex; gap: 10px; }
+    .back-link {
+      display: block; text-align: center; margin-top: 14px; color: var(--muted);
+      font-size: 12.5px; text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone" id="phone">
+    <div class="statusbar">
+      <span>23:47 · 末班地铁</span>
+      <span class="bat-pill"><span class="bat-icon"><span class="bat-fill"></span></span>1%</span>
+    </div>
+
+    <div class="hud" id="hud" style="display:none;">
+      <div class="timer-box">
+        <span class="timer-num" id="timerNum">45.0</span>
+        <span class="timer-unit">秒后黑屏</span>
+      </div>
+      <div class="steps">
+        <span class="step-dot" id="dot0">1.出站</span>
+        <span class="step-dot" id="dot1">2.定位</span>
+        <span class="step-dot" id="dot2">3.车牌</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <div class="stage" id="stage"></div>
+
+    <div class="popup-mask" id="popupMask">
+      <div class="popup-card" id="popupCard">
+        <button class="safe-x c1" id="popupSafeBtn">跳过 ×</button>
+        <div class="popup-badge" id="popupBadge">广告</div>
+        <h3 id="popupTitle">标题</h3>
+        <p id="popupBody">说明</p>
+        <button class="btn btn-red" id="popupTrapBtn">立即领取</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      MISSIONS,
+      createBatteryGame,
+      startGame,
+      tickGame,
+      resolvePopup,
+      completeMetroMission,
+      chooseRideExit,
+      inputPlateDigit,
+      evaluateBatteryResult
+    } from './engine.js';
+
+    const phoneEl = document.getElementById('phone');
+    const hudEl = document.getElementById('hud');
+    const timerNumEl = document.getElementById('timerNum');
+    const stageEl = document.getElementById('stage');
+    const toastEl = document.getElementById('toast');
+    const popupMaskEl = document.getElementById('popupMask');
+    const popupCardEl = document.getElementById('popupCard');
+    const popupSafeBtn = document.getElementById('popupSafeBtn');
+    const popupBadge = document.getElementById('popupBadge');
+    const popupTitle = document.getElementById('popupTitle');
+    const popupBody = document.getElementById('popupBody');
+    const popupTrapBtn = document.getElementById('popupTrapBtn');
+
+    let state = createBatteryGame();
+    let timerId = null;
+    let toastTimer = null;
+    let holdInterval = null;
+    let holdPct = 0;
+    let plateRevealed = true;
+    let plateHideTimeout = null;
+    let lastMissionRendered = -1;
+
+    function showToast(text, type = 'good') {
+      toastEl.textContent = text;
+      toastEl.className = `toast show ${type}`;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1400);
+    }
+
+    function shakePhone() {
+      phoneEl.classList.remove('shake');
+      void phoneEl.offsetWidth;
+      phoneEl.classList.add('shake');
+    }
+
+    function updateHud() {
+      if (state.status === 'playing') {
+        hudEl.style.display = 'flex';
+        timerNumEl.textContent = state.timeLeft.toFixed(1);
+        phoneEl.classList.toggle('dim-low', state.timeLeft <= 12);
+        for (let i = 0; i < 3; i++) {
+          const dot = document.getElementById(`dot${i}`);
+          dot.className = 'step-dot' + (i < state.missionIndex ? ' done' : i === state.missionIndex ? ' active' : '');
+        }
+      } else {
+        hudEl.style.display = 'none';
+        phoneEl.classList.remove('dim-low');
+      }
+    }
+
+    function updatePopup() {
+      if (state.status === 'playing' && state.activePopup) {
+        const p = state.activePopup;
+        popupBadge.textContent = p.badge;
+        popupTitle.textContent = p.title;
+        popupBody.textContent = p.body;
+        popupTrapBtn.textContent = p.trapLabel;
+        popupSafeBtn.textContent = p.safeLabel;
+        popupSafeBtn.className = `safe-x c${p.corner}`;
+        popupCardEl.classList.toggle('has-bottom-x', p.corner >= 2);
+        popupMaskEl.classList.add('open');
+      } else {
+        popupMaskEl.classList.remove('open');
+      }
+    }
+
+    popupSafeBtn.addEventListener('click', () => {
+      if (!state.activePopup) return;
+      const bonus = state.activePopup.safeBonusSec;
+      state = resolvePopup(state, 'safe');
+      showToast(`精准躲过弹窗 +${bonus}s`, 'good');
+      render();
+    });
+
+    popupTrapBtn.addEventListener('click', () => {
+      if (!state.activePopup) return;
+      const pen = state.activePopup.trapPenaltySec;
+      state = resolvePopup(state, 'trap');
+      shakePhone();
+      showToast(`手滑中招！-${pen}s`, 'bad');
+      render();
+    });
+
+    function buildQrGrid() {
+      const pattern = [
+        1,1,1,0,1,0,1,1,1,
+        1,0,1,0,0,1,1,0,1,
+        1,1,1,0,1,0,1,1,1,
+        0,0,0,1,0,1,0,0,0,
+        1,0,1,1,1,0,1,1,0,
+        0,1,0,0,1,1,0,0,1,
+        1,1,1,0,1,0,1,0,1,
+        1,0,1,0,0,1,0,1,0,
+        1,1,1,0,1,1,1,0,1
+      ];
+      return pattern.map(v => `<div class="qr-cell ${v ? '' : 'w'}"></div>`).join('');
+    }
+
+    function renderIdle() {
+      stageEl.innerHTML = `
+        <div class="card">
+          <div style="font-size:12px;color:#ff6961;font-weight:700;margin-bottom:8px;">⚠️ 电量警告 · 仅剩 1%</div>
+          <h1>最后 1% 电量求生</h1>
+          <p class="sub">深夜 23:47，你刚下末班地铁，手机红电报警，预计 45 秒后彻底关机。黑屏前必须完成 3 件事才能回家：</p>
+          <p class="sub" style="color:#d6def2;margin-bottom:20px;">
+            1. 长按乘车码刷过闸机<br/>
+            2. 给网约车司机选对地上出口<br/>
+            3. 记住闪过的车牌尾号上车<br/>
+            <span style="color:#ff9f0a;">小心路上随时弹出的摇一摇广告和老板语音！</span>
+          </p>
+          <button class="btn btn-red" id="startBtn">马上开始逃生（45秒）</button>
+          <a class="back-link" href="../index.html">← 返回双 Demo 入口</a>
+        </div>
+      `;
+      document.getElementById('startBtn').addEventListener('click', () => {
+        state = startGame(createBatteryGame());
+        lastMissionRendered = -1;
+        startLoop();
+        render();
+      });
+    }
+
+    function renderMission() {
+      if (lastMissionRendered === state.missionIndex && state.missionIndex !== 2) return;
+      lastMissionRendered = state.missionIndex;
+      const m = MISSIONS[state.missionIndex];
+
+      if (m.id === 'metro_qr') {
+        holdPct = 0;
+        stageEl.innerHTML = `
+          <div class="card">
+            <div style="font-size:12px;color:#64b5ff;font-weight:700;">任务 1 / 3</div>
+            <h2>${m.title}</h2>
+            <p class="sub">${m.hint}</p>
+            <div class="qr-wrap">
+              <div class="qr-box" id="qrBox">
+                ${buildQrGrid()}
+                <div class="qr-scanline"></div>
+              </div>
+              <div class="hold-bar"><div class="hold-fill" id="holdFill"></div></div>
+              <div style="font-size:12.5px;color:#8e98b0;" id="holdTip">按住二维码别松手…</div>
+            </div>
+          </div>
+        `;
+        const qrBox = document.getElementById('qrBox');
+        const holdFill = document.getElementById('holdFill');
+        const holdTip = document.getElementById('holdTip');
+
+        const startHold = (e) => {
+          e.preventDefault();
+          if (state.activePopup || state.status !== 'playing') return;
+          qrBox.classList.add('holding');
+          holdTip.textContent = '正在识别闸机…';
+          clearInterval(holdInterval);
+          holdInterval = setInterval(() => {
+            if (state.activePopup) { stopHold(); return; }
+            holdPct = Math.min(100, holdPct + 5);
+            holdFill.style.width = `${holdPct}%`;
+            if (holdPct >= 100) {
+              stopHold();
+              state = completeMetroMission(state);
+              showToast('滴！出站成功 +5.0s', 'good');
+              render();
+            }
+          }, 55);
+        };
+        const stopHold = () => {
+          qrBox.classList.remove('holding');
+          clearInterval(holdInterval);
+          if (holdPct < 100) {
+            holdPct = 0;
+            holdFill.style.width = '0%';
+            holdTip.textContent = '松手中断了！再长按一次';
+          }
+        };
+        qrBox.addEventListener('pointerdown', startHold);
+        qrBox.addEventListener('pointerup', stopHold);
+        qrBox.addEventListener('pointerleave', stopHold);
+        qrBox.addEventListener('pointercancel', stopHold);
+      } else if (m.id === 'ride_location') {
+        stageEl.innerHTML = `
+          <div class="card">
+            <div style="font-size:12px;color:#64b5ff;font-weight:700;">任务 2 / 3</div>
+            <h2>${m.title}</h2>
+            <p class="sub">${m.hint}</p>
+            <div class="exit-list">
+              ${m.exits.map(ex => `<button class="exit-btn" data-exit="${ex}">${ex}</button>`).join('')}
+            </div>
+          </div>
+        `;
+        stageEl.querySelectorAll('.exit-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const ex = btn.dataset.exit;
+            const prevIdx = state.missionIndex;
+            state = chooseRideExit(state, ex);
+            if (state.missionIndex > prevIdx) {
+              showToast('定位发送成功！+5.0s', 'good');
+              plateRevealed = true;
+              clearTimeout(plateHideTimeout);
+              plateHideTimeout = setTimeout(() => {
+                plateRevealed = false;
+                if (state.status === 'playing' && state.missionIndex === 2) {
+                  renderMissionPlate();
+                }
+              }, 2400);
+            } else {
+              shakePhone();
+              showToast('走错口绕路了！-4.0s', 'bad');
+            }
+            render();
+          });
+        });
+      } else if (m.id === 'plate_confirm') {
+        renderMissionPlate();
+      }
+    }
+
+    function renderMissionPlate() {
+      const m = MISSIONS[2];
+      const inp = state.plateInput;
+      stageEl.innerHTML = `
+        <div class="card">
+          <div style="font-size:12px;color:#64b5ff;font-weight:700;">任务 3 / 3 · 最后一步</div>
+          <h2>${m.title}</h2>
+          <p class="sub">${plateRevealed ? '快记住车牌后 3 位！2 秒后自动隐藏' : '输入刚才车牌的后 3 位数字上车'}</p>
+          <div class="plate-banner ${plateRevealed ? '' : 'masked'}">
+            ${plateRevealed ? state.plate.full : '车牌已隐藏 · 凭记忆输入'}
+          </div>
+          <div class="digit-slots">
+            <div class="slot">${inp[0] || ''}</div>
+            <div class="slot">${inp[1] || ''}</div>
+            <div class="slot">${inp[2] || ''}</div>
+          </div>
+          <div class="keypad">
+            ${['1','2','3','4','5','6','7','8','9','偷看','0','⌫'].map(k => `<button class="key" data-k="${k}">${k}</button>`).join('')}
+          </div>
+        </div>
+      `;
+      stageEl.querySelectorAll('.key').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.k;
+          if (k === '偷看') {
+            plateRevealed = true;
+            state = { ...state, timeLeft: Math.max(0.5, +(state.timeLeft - 2.0).toFixed(2)) };
+            showToast('偷看一眼 -2.0s', 'bad');
+            renderMissionPlate();
+            clearTimeout(plateHideTimeout);
+            plateHideTimeout = setTimeout(() => {
+              plateRevealed = false;
+              if (state.status === 'playing' && state.missionIndex === 2) renderMissionPlate();
+            }, 1200);
+            return;
+          }
+          const prevLen = state.plateInput.length;
+          state = inputPlateDigit(state, k === '⌫' ? 'BACK' : k);
+          if (prevLen === 2 && state.status === 'playing' && state.plateInput === '') {
+            shakePhone();
+            showToast('车牌尾号输错！-3.5s', 'bad');
+          }
+          render();
+        });
+      });
+    }
+
+    function downloadResultCard(res) {
+      const c = document.createElement('canvas');
+      c.width = 750; c.height = 1000;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0b0e17';
+      ctx.fillRect(0, 0, 750, 1000);
+      ctx.fillStyle = '#151b2b';
+      ctx.fillRect(48, 70, 654, 860);
+      ctx.strokeStyle = state.status === 'won' ? '#30d158' : '#ff3b30';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(48, 70, 654, 860);
+
+      ctx.fillStyle = state.status === 'won' ? '#30d158' : '#ff5c52';
+      ctx.font = 'bold 30px sans-serif';
+      ctx.fillText(`最后 1% 电量求生 · ${res.badge}`, 92, 160);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 62px sans-serif';
+      ctx.fillText(res.rank, 92, 260);
+
+      ctx.fillStyle = '#b9c4dc';
+      ctx.font = '28px sans-serif';
+      ctx.fillText(res.summary.slice(0, 22), 92, 340);
+      if (res.summary.length > 22) ctx.fillText(res.summary.slice(22), 92, 385);
+
+      const stats = [
+        ['剩余电量倒计时', `${state.timeLeft.toFixed(1)} 秒`],
+        ['躲过流氓弹窗', `${state.popupsDodged} 个`],
+        ['手滑点中陷阱', `${state.trapHits} 次`],
+        ['本局用时', `${state.elapsed.toFixed(1)} 秒`]
+      ];
+      stats.forEach(([k, v], idx) => {
+        const y = 480 + idx * 85;
+        ctx.fillStyle = '#8e98b0';
+        ctx.font = '26px sans-serif';
+        ctx.fillText(k, 92, y);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 34px sans-serif';
+        ctx.fillText(v, 440, y);
+      });
+
+      ctx.fillStyle = '#6f7a94';
+      ctx.font = '24px sans-serif';
+      ctx.fillText('截屏发评论区，看谁能在 1% 电量活下来', 92, 880);
+
+      const a = document.createElement('a');
+      a.download = `battery-1pct-${state.status}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    }
+
+    function renderEnd() {
+      stopLoop();
+      const res = evaluateBatteryResult(state);
+      const isWin = state.status === 'won';
+      stageEl.innerHTML = `
+        <div class="card">
+          <div class="result-badge ${isWin ? 'win' : 'lose'}">${res.badge}</div>
+          <h1>${res.rank}</h1>
+          <p class="sub">${res.summary}</p>
+          <div class="stat-grid">
+            <div class="stat-cell">
+              <div class="stat-val" style="color:${isWin ? '#30d158' : '#ff6961'}">${state.timeLeft.toFixed(1)}s</div>
+              <div class="stat-lbl">剩余时间</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-val">${state.popupsDodged}</div>
+              <div class="stat-lbl">躲过弹窗</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-val">${state.trapHits}</div>
+              <div class="stat-lbl">手滑中招</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-blue" id="saveCardBtn">保存战绩图</button>
+            <button class="btn btn-ghost" id="retryBtn">再来一局</button>
+          </div>
+          <a class="back-link" href="../index.html">← 去玩另一个《二手防砍价》</a>
+        </div>
+      `;
+      document.getElementById('saveCardBtn').addEventListener('click', () => downloadResultCard(res));
+      document.getElementById('retryBtn').addEventListener('click', () => {
+        state = startGame(createBatteryGame());
+        lastMissionRendered = -1;
+        startLoop();
+        render();
+      });
+    }
+
+    function startLoop() {
+      stopLoop();
+      timerId = setInterval(() => {
+        state = tickGame(state, 0.1);
+        updateHud();
+        updatePopup();
+        if (state.status === 'lost' || state.status === 'won') {
+          renderEnd();
+        }
+      }, 100);
+    }
+
+    function stopLoop() {
+      clearInterval(timerId);
+      clearInterval(holdInterval);
+      clearTimeout(plateHideTimeout);
+    }
+
+    function render() {
+      updateHud();
+      updatePopup();
+      if (state.status === 'idle') renderIdle();
+      else if (state.status === 'playing') renderMission();
+      else renderEnd();
+    }
+
+    render();
+  </script>
+</body>
+</html>

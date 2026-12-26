@@ -1,0 +1,9 @@
+{
+  "name": "h5-interactive-demos",
+  "version": "1.0.0",
+  "description": "Mobile-first offline H5 interactive demos for Douyin Xiaozhan & Xiaohongshu Mini-Tools",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  }
+}
