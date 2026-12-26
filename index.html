@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>竖屏互动 H5 Demo 体验页</title>
+  <title>竖屏互动游戏作品集</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🎮</text></svg>" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -14,52 +14,59 @@
     }
     .wrap { width: 100%; max-width: 420px; }
     .tag {
-      display: inline-block; font-size: 11.5px; font-weight: 700; color: #fcd34d;
-      background: rgba(251,191,36,0.16); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+      display: inline-block; font-size: 11.5px; font-weight: 700; color: #00f5ff;
+      background: rgba(0,245,255,0.14); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
     }
     h1 { margin: 0 0 8px; font-size: 24px; }
     .desc { margin: 0 0 20px; color: #8e98b0; font-size: 13.5px; line-height: 1.55; }
     .demo-card {
       display: block; text-decoration: none; color: inherit;
-      background: #141824; border: 1.5px solid rgba(255,255,255,0.09);
+      background: #141824; border: 1.5px solid rgba(255,255,255,0.1);
       border-radius: 18px; padding: 18px; margin-bottom: 14px;
-      transition: transform 0.1s ease, border-color 0.2s ease;
-    }
-    .demo-card.featured {
-      border-color: rgba(251,191,36,0.55);
-      background: linear-gradient(160deg, #1b2238, #141824);
+      transition: transform 0.1s ease;
     }
     .demo-card:active { transform: scale(0.98); }
     .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .card-title { font-size: 18px; font-weight: 800; }
-    .pill-gold { font-size: 11px; font-weight: 800; background: rgba(251,191,36,0.22); color: #fcd34d; padding: 3px 8px; border-radius: 999px; }
-    .pill-yel { font-size: 11px; font-weight: 800; background: rgba(255,230,0,0.18); color: #ffe600; padding: 3px 8px; border-radius: 999px; }
+    .pill { font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+    .p-gold { background: rgba(251,191,36,0.22); color: #fcd34d; }
+    .p-blue { background: rgba(56,189,248,0.22); color: #38bdf8; }
+    .p-cyber { background: rgba(255,43,214,0.22); color: #ff6be6; }
     .card-p { margin: 0 0 12px; color: #9ca6be; font-size: 13.5px; line-height: 1.5; }
-    .play-cta { font-size: 13.5px; font-weight: 800; color: #fcd34d; }
+    .play-cta { font-size: 13.5px; font-weight: 800; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <span class="tag">抖音小站 / 小红书小工具同级画风</span>
-    <h1>竖屏互动游戏 Demo</h1>
-    <p class="desc">纯前端离线 H5，零外部请求，手机点开即玩。</p>
+    <span class="tag">3 种截然不同画风 · 抖音小站 / 小红书小工具</span>
+    <h1>竖屏互动游戏作品集</h1>
+    <p class="desc">纯前端离线 60fps Canvas，零外部请求，手机点开即玩。</p>
 
-    <a class="demo-card featured" href="./renovation-hunt/index.html">
+    <a class="demo-card" style="border-color:rgba(251,191,36,0.5);" href="./renovation-hunt/index.html">
       <div class="card-top">
-        <span class="card-title">🏠 老破小抓装修（精绘版）</span>
-        <span class="pill-gold">最新 · 9:16 美术</span>
+        <span class="card-title">🏠 老破小抓装修</span>
+        <span class="pill p-gold">卡通剖面 · 动作街机</span>
       </div>
-      <p class="card-p">5 层 15 间卡通剖面公寓 + 4 个透明精绘角色！只拍冒红波的电钻工，误伤橘猫/剁馅阿姨会被暴躁大爷飞砸蓝拖鞋！</p>
-      <div class="play-cta">点击立刻开抓 →</div>
+      <p class="card-p">5 层 15 间公寓剖面图，抓电钻工轰上天、连击开 FEVER 双倍 + 震楼大招，误伤好邻居吃大爷飞砸蓝拖鞋！</p>
+      <div class="play-cta" style="color:#fcd34d;">点击开抓 →</div>
     </a>
 
-    <a class="demo-card" href="./anti-haggle/index.html">
+    <a class="demo-card" style="border-color:rgba(56,189,248,0.5);" href="./xray-shop/index.html">
       <div class="card-top">
-        <span class="card-title">💬 二手出闲置：防砍价剧场</span>
-        <span class="pill-yel">漫画剧场 + 对话</span>
+        <span class="card-title">🔍 网红店 X 光透视：暗访查封</span>
+        <span class="pill p-blue">治愈反转 · X光找茬</span>
       </div>
-      <p class="card-p">顶部卡通漫画对线 + 屠龙刀砍价，反杀踢飞奇葩买家，别把最后一位正常买家怼跑。</p>
-      <div class="play-cta" style="color:#64b5ff;">点击试玩 →</div>
+      <p class="card-p">手指拖动发光 X 光镜扫穿网红轻食店滤镜，照出 5 店招牌、绿光微波炉与仓鼠主厨，集齐 4 证啪砸【依法查封】！</p>
+      <div class="play-cta" style="color:#38bdf8;">打开 X 光镜 →</div>
+    </a>
+
+    <a class="demo-card" style="border-color:rgba(255,43,214,0.5);" href="./cyber-stack/index.html">
+      <div class="card-top">
+        <span class="card-title">🌆 摸鱼叠高塔（赛博像素版）</span>
+        <span class="pill p-cyber">16-bit 赛博像素 · 物理</span>
+      </div>
+      <p class="card-p">霓虹雨夜加班不干活！精准松爪叠高快递箱、RGB 键盘、CRT 显示器和墨镜黑猫，冲破赛博天际线！</p>
+      <div class="play-cta" style="color:#00f5ff;">开叠上天 →</div>
     </a>
   </div>
 </body>

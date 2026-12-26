@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>网红店 X 光透视：暗访查封</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🔍</text></svg>" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #101420; color: #fff; overflow: hidden; touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    }
+    .shell {
+      width: 100%; height: 100dvh; display: flex; align-items: center; justify-content: center;
+    }
+    .frame {
+      position: relative; height: 100dvh; width: min(100vw, calc(100dvh * 9 / 16));
+      overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.65);
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    .bottom-bar {
+      position: absolute; left: 14px; right: 14px;
+      bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 15; display: flex; gap: 10px;
+    }
+    .action-btn {
+      flex: 1; border: none; border-radius: 16px; padding: 14px 12px;
+      font-size: 16px; font-weight: 900; cursor: pointer;
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .action-btn:active { transform: scale(0.96); }
+    .btn-capture {
+      background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff;
+      box-shadow: 0 8px 24px rgba(56,189,248,0.45);
+    }
+    .btn-capture.locked {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #191c24;
+      box-shadow: 0 0 24px rgba(251,191,36,0.75);
+      animation: pulse 0.75s infinite;
+    }
+    .btn-capture.dim { background: rgba(20,26,44,0.82); color: #94a3b8; border: 1.5px solid rgba(255,255,255,0.18); box-shadow: none; }
+    .btn-seal {
+      background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff;
+      box-shadow: 0 0 28px rgba(239,68,68,0.8);
+      animation: pulse 0.7s infinite;
+    }
+    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+
+    .overlay {
+      position: absolute; inset: 0; z-index: 25;
+      background: rgba(12, 16, 28, 0.72); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: 100%; background: #192033; border: 2px solid rgba(56,189,248,0.4);
+      border-radius: 22px; padding: 22px 18px; text-align: center;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+    }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; margin-bottom: 10px;
+      background: rgba(56,189,248,0.2); color: #38bdf8;
+    }
+    .badge.red { background: rgba(239,68,68,0.22); color: #f87171; }
+    .card h1 { margin: 0 0 8px; font-size: 23px; }
+    .card p { margin: 0 0 16px; font-size: 13.5px; color: #cbd5e1; line-height: 1.55; }
+    .clue-list {
+      text-align: left; background: rgba(255,255,255,0.06); border-radius: 14px;
+      padding: 12px; margin-bottom: 16px; font-size: 13px; line-height: 1.65; color: #e2e8f0;
+    }
+    .btn-main {
+      width: 100%; border: none; border-radius: 14px; padding: 14px;
+      font-size: 16px; font-weight: 900; cursor: pointer;
+      background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff;
+    }
+    .back-link {
+      display: block; margin-top: 12px; color: #94a3b8; font-size: 12px; text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="frame">
+      <canvas id="canvas"></canvas>
+
+      <div class="bottom-bar" id="bottomBar" style="display:none;">
+        <button class="action-btn btn-capture dim" id="actionBtn">拖动 X 光镜扫描猫腻…</button>
+      </div>
+
+      <div class="overlay" id="overlay">
+        <div class="card" id="card"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      WORLD_W,
+      WORLD_H,
+      LENS_RADIUS,
+      CLUES,
+      createXrayGame,
+      startXrayGame,
+      moveLens,
+      captureClueAtLens,
+      slamSealStamp,
+      stepXrayGame
+    } from './engine.js';
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const card = document.getElementById('card');
+    const bottomBar = document.getElementById('bottomBar');
+    const actionBtn = document.getElementById('actionBtn');
+
+    const imgSurface = new Image();
+    const imgTruth = new Image();
+    imgSurface.src = './assets/surface.jpg';
+    imgTruth.src = './assets/truth.jpg';
+
+    let state = createXrayGame();
+    let dragging = false;
+    let lastTs = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function toWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: ((clientX - rect.left) / rect.width) * WORLD_W,
+        y: ((clientY - rect.top) / rect.height) * WORLD_H
+      };
+    }
+
+    canvas.addEventListener('pointerdown', e => {
+      if (state.status !== 'scanning' && state.status !== 'ready_to_seal') return;
+      dragging = true;
+      const pt = toWorld(e.clientX, e.clientY);
+      state = moveLens(state, pt.x, pt.y);
+      // Direct tap on an uncaptured clue captures immediately!
+      if (state.hoveredClueId) {
+        state = captureClueAtLens(state);
+      }
+      updateBottomBar();
+    });
+
+    canvas.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const pt = toWorld(e.clientX, e.clientY);
+      state = moveLens(state, pt.x, pt.y);
+      updateBottomBar();
+    });
+
+    window.addEventListener('pointerup', () => { dragging = false; });
+    window.addEventListener('pointercancel', () => { dragging = false; });
+
+    actionBtn.addEventListener('click', () => {
+      if (state.status === 'scanning' && state.hoveredClueId) {
+        state = captureClueAtLens(state);
+        updateBottomBar();
+      } else if (state.status === 'ready_to_seal') {
+        state = slamSealStamp(state);
+        updateBottomBar();
+        setTimeout(() => renderOverlay(), 1400);
+      }
+    });
+
+    function updateBottomBar() {
+      if (state.status === 'idle' || state.status === 'sealed') {
+        bottomBar.style.display = 'none';
+        return;
+      }
+      bottomBar.style.display = 'flex';
+      if (state.status === 'ready_to_seal') {
+        actionBtn.className = 'action-btn btn-seal';
+        actionBtn.textContent = '🔨 4 处铁证已齐！啪！砸下【查封】章！';
+      } else if (state.hoveredClueId) {
+        const clue = CLUES.find(c => c.id === state.hoveredClueId);
+        actionBtn.className = 'action-btn btn-capture locked';
+        actionBtn.textContent = `📸 发现猫腻！点此拍照取证（${clue.title}）`;
+      } else {
+        actionBtn.className = 'action-btn btn-capture dim';
+        actionBtn.textContent = `🔍 拖动 X 光镜找猫腻（已取证 ${state.foundIds.length} / 4）`;
+      }
+    }
+
+    function drawRoundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    function drawHud() {
+      ctx.fillStyle = 'rgba(15, 22, 40, 0.84)';
+      drawRoundRect(24, 24, WORLD_W - 48, 86, 22);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '900 22px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('🔍 X 光暗访模式', 46, 60);
+
+      ctx.fillStyle = '#cbd5e1';
+      ctx.font = 'bold 17px sans-serif';
+      ctx.fillText(`用时 ${state.elapsed.toFixed(1)}s`, 46, 90);
+
+      // 4 Evidence slots right side
+      for (let i = 0; i < CLUES.length; i++) {
+        const cx = WORLD_W - 210 + i * 48;
+        const cy = 67;
+        const found = i < state.foundIds.length;
+        ctx.beginPath();
+        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
+        ctx.fillStyle = found ? '#22c55e' : 'rgba(255,255,255,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = found ? '#86efac' : 'rgba(255,255,255,0.28)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(found ? '✓' : `${i + 1}`, cx, cy + 1);
+      }
+      ctx.textBaseline = 'alphabetic';
+    }
+
+    function drawXrayLens(now) {
+      if (state.status !== 'scanning' && state.status !== 'ready_to_seal') return;
+      const { lensX: lx, lensY: ly } = state;
+
+      // Clip circular X-Ray truth window!
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, LENS_RADIUS, 0, Math.PI * 2);
+      ctx.clip();
+
+      if (imgTruth.complete && imgTruth.naturalWidth > 0) {
+        ctx.drawImage(imgTruth, 0, 0, WORLD_W, WORLD_H);
+      }
+
+      // Subtle cyan X-ray scanlines inside lens
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
+      ctx.fillRect(lx - LENS_RADIUS, ly - LENS_RADIUS, LENS_RADIUS * 2, LENS_RADIUS * 2);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      const scanY = ly - LENS_RADIUS + ((now / 6) % (LENS_RADIUS * 2));
+      ctx.fillRect(lx - LENS_RADIUS, scanY, LENS_RADIUS * 2, 5);
+
+      // Highlight unfound clues visible inside lens
+      for (const c of CLUES) {
+        if (state.foundIds.includes(c.id)) continue;
+        if (Math.hypot(lx - c.x, ly - c.y) <= LENS_RADIUS + 40) {
+          const pulse = 1 + Math.sin(now / 90) * 0.12;
+          ctx.strokeStyle = '#ffe600';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(c.x, c.y, 44 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Glowing outer sci-fi lens ring
+      const ringColor = state.hoveredClueId ? '#ffe600' : '#38bdf8';
+      ctx.save();
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = 8;
+      ctx.shadowColor = ringColor;
+      ctx.shadowBlur = 22;
+      ctx.beginPath();
+      ctx.arc(lx, ly, LENS_RADIUS, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Rotating dashed inner tech ring
+      ctx.translate(lx, ly);
+      ctx.rotate(now / 900);
+      ctx.setLineDash([18, 14]);
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.beginPath();
+      ctx.arc(0, 0, LENS_RADIUS - 12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawFoundMarkers() {
+      for (const id of state.foundIds) {
+        const c = CLUES.find(x => x.id === id);
+        if (!c) continue;
+        ctx.save();
+        ctx.strokeStyle = '#ef4444';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 46, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        drawRoundRect(c.x - 86, c.y - 78, 172, 34, 10);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`✓ ${c.title.slice(0, 8)}`, c.x, c.y - 55);
+        ctx.restore();
+      }
+    }
+
+    function drawSealStamp() {
+      if (state.status !== 'sealed' || state.stampScale <= 0) return;
+      ctx.save();
+      ctx.translate(WORLD_W / 2, WORLD_H * 0.48);
+      ctx.rotate(-0.2);
+      ctx.scale(state.stampScale, state.stampScale);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.strokeStyle = '#dc2626';
+      ctx.lineWidth = 12;
+      drawRoundRect(-210, -76, 420, 152, 22);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.lineWidth = 4;
+      drawRoundRect(-194, -60, 388, 120, 14);
+      ctx.stroke();
+
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '900 66px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('依法查封', 0, -4);
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText('4 处铁证确凿 · 滤镜已粉碎', 0, 44);
+      ctx.restore();
+    }
+
+    function renderOverlay() {
+      if (state.status === 'scanning' || state.status === 'ready_to_seal') {
+        overlay.classList.add('hidden');
+        updateBottomBar();
+        return;
+      }
+      overlay.classList.remove('hidden');
+      updateBottomBar();
+
+      if (state.status === 'idle') {
+        card.innerHTML = `
+          <div class="badge">X 光透视暗访</div>
+          <h1>网红店暗访查封</h1>
+          <p>这家评分 4.9 的 Ins 风网红轻食店总觉得不对劲…<br/><b>手指直接拖动 X 光镜</b>扫穿美颜滤镜，找出 <b>4 处后厨猫腻</b>并当场砸下【查封】红章！</p>
+          <button class="btn-main" id="startBtn">打开 X 光镜开始暗访</button>
+          <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
+        `;
+        document.getElementById('startBtn').addEventListener('click', () => {
+          state = startXrayGame();
+          renderOverlay();
+        });
+        return;
+      }
+
+      card.innerHTML = `
+        <div class="badge red">查封成功 · 用时 ${state.elapsed.toFixed(1)}s</div>
+        <h1>黑心网红店现形！</h1>
+        <div class="clue-list">
+          ${CLUES.map((c, i) => `<div><b>${i + 1}. ${c.title}</b>：${c.desc}</div>`).join('')}
+        </div>
+        <button class="btn-main" id="retryBtn">再暗访一次</button>
+        <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
+      `;
+      document.getElementById('retryBtn').addEventListener('click', () => {
+        state = startXrayGame();
+        renderOverlay();
+      });
+    }
+
+    function loop(ts) {
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      state = stepXrayGame(state, dt);
+
+      ctx.save();
+      if (state.shakeTimer > 0) {
+        const m = 14 * (state.shakeTimer / 0.45);
+        ctx.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2);
+      }
+
+      // Draw surface layer
+      if (imgSurface.complete && imgSurface.naturalWidth > 0) {
+        ctx.drawImage(imgSurface, 0, 0, WORLD_W, WORLD_H);
+      }
+      // Full reveal of truth layer after sealing!
+      if (state.revealProgress > 0 && imgTruth.complete && imgTruth.naturalWidth > 0) {
+        ctx.save();
+        ctx.globalAlpha = state.revealProgress;
+        ctx.drawImage(imgTruth, 0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
+      }
+
+      drawXrayLens(ts);
+      drawFoundMarkers();
+      drawSealStamp();
+
+      // Particles & floats
+      for (const p of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      for (const f of state.floats) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, f.life * 1.2);
+        ctx.font = '900 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#101420';
+        ctx.lineWidth = 6;
+        ctx.strokeText(f.text, f.x, f.y);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+      }
+      if (state.flashAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = state.flashAlpha;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
+      }
+      if (state.status !== 'idle') drawHud();
+
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    renderOverlay();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>摸鱼叠高塔 · 赛博像素版</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🌆</text></svg>" />
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      background: #070914; color: #fff; overflow: hidden; touch-action: none;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", monospace;
+    }
+    .shell { width: 100%; height: 100dvh; display: flex; align-items: center; justify-content: center; }
+    .frame {
+      position: relative; height: 100dvh; width: min(100vw, calc(100dvh * 9 / 16));
+      overflow: hidden; box-shadow: 0 0 40px rgba(0, 245, 255, 0.25);
+    }
+    canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+
+    .overlay {
+      position: absolute; inset: 0; z-index: 25;
+      background: rgba(7, 9, 20, 0.78); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      width: 100%; background: #11162b; border: 2px solid #00f5ff;
+      border-radius: 18px; padding: 22px 18px; text-align: center;
+      box-shadow: 0 0 36px rgba(0, 245, 255, 0.3);
+    }
+    .badge {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 800; margin-bottom: 10px;
+      background: rgba(255, 43, 214, 0.22); color: #ff6be6;
+    }
+    .card h1 { margin: 0 0 8px; font-size: 24px; color: #00f5ff; }
+    .card p { margin: 0 0 14px; font-size: 13.5px; color: #cbd5e1; line-height: 1.55; }
+    .sprites-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 16px;
+    }
+    .sp-cell {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(0,245,255,0.22);
+      border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .sp-cell img { width: 44px; height: 44px; object-fit: contain; image-rendering: pixelated; }
+    .sp-cell span { font-size: 10px; color: #94a3b8; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stat { background: rgba(255,255,255,0.07); border-radius: 10px; padding: 10px 4px; }
+    .stat b { display: block; font-size: 20px; color: #00f5ff; }
+    .stat span { font-size: 11px; color: #94a3b8; }
+    .btn {
+      width: 100%; border: none; border-radius: 12px; padding: 14px;
+      font-size: 16px; font-weight: 900; cursor: pointer;
+      background: linear-gradient(135deg, #00f5ff, #ff2bd6); color: #070914;
+    }
+    .back-link { display: block; margin-top: 12px; color: #94a3b8; font-size: 12px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="frame">
+      <canvas id="canvas"></canvas>
+      <div class="overlay" id="overlay">
+        <div class="card" id="card"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import {
+      WORLD_W,
+      WORLD_H,
+      DESK_Y,
+      createStackGame,
+      startStackGame,
+      dropCurrentBlock,
+      stepStackGame,
+      evaluateStackResult
+    } from './engine.js';
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const overlay = document.getElementById('overlay');
+    const card = document.getElementById('card');
+
+    const sprites = {};
+    for (const k of ['box', 'keyboard', 'crt', 'cat']) {
+      const img = new Image();
+      img.src = `./assets/${k}.png`;
+      sprites[k] = img;
+    }
+
+    // Procedural 16-bit cyberpunk skyline buildings & rain drops
+    const buildings = [
+      { x: 10, w: 96, h: 520, c: '#111936', neon: '#00f5ff' },
+      { x: 116, w: 84, h: 660, c: '#161f42', neon: '#ff2bd6' },
+      { x: 212, w: 112, h: 480, c: '#0f1630', neon: '#ffe600' },
+      { x: 334, w: 90, h: 720, c: '#141c3c', neon: '#00f5ff' },
+      { x: 434, w: 106, h: 560, c: '#111834', neon: '#ff2bd6' },
+      { x: 550, w: 82, h: 680, c: '#172045', neon: '#00f5ff' },
+      { x: 640, w: 80, h: 500, c: '#10162f', neon: '#ff9f0a' }
+    ];
+    const rains = Array.from({ length: 42 }, (_, i) => ({
+      x: (i * 37) % WORLD_W,
+      y: (i * 71) % WORLD_H,
+      len: 18 + (i % 4) * 8,
+      spd: 420 + (i % 5) * 90
+    }));
+    const cars = [
+      { x: 100, y: 540, vx: 130, c: '#00f5ff' },
+      { x: 600, y: 420, vx: -165, c: '#ff2bd6' },
+      { x: 280, y: 310, vx: 110, c: '#ffe600' }
+    ];
+
+    let state = createStackGame();
+    let lastTs = 0;
+
+    function resize() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(canvas.width / WORLD_W, 0, 0, canvas.height / WORLD_H, 0, 0);
+      ctx.imageSmoothingEnabled = false;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    canvas.addEventListener('pointerdown', () => {
+      if (state.status !== 'playing') return;
+      state = dropCurrentBlock(state);
+    });
+
+    function drawBackground(dt, now) {
+      // Deep cyber midnight gradient
+      const g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
+      g.addColorStop(0, '#070914');
+      g.addColorStop(0.55, '#121833');
+      g.addColorStop(1, '#1d1438');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Parallax pixel skyline (moves down slowly as tower rises!)
+      const paraY = -state.cameraY * 0.25;
+      for (const b of buildings) {
+        const by = WORLD_H - b.h + paraY;
+        ctx.fillStyle = b.c;
+        ctx.fillRect(b.x, by, b.w, b.h + 400);
+        // Neon roof strip
+        ctx.fillStyle = b.neon;
+        ctx.fillRect(b.x, by, b.w, 6);
+        // Pixel lit windows
+        for (let wy = by + 24; wy < WORLD_H + 100; wy += 32) {
+          for (let wx = b.x + 12; wx < b.x + b.w - 16; wx += 22) {
+            if (((wx + wy) % 5) !== 0) {
+              ctx.fillStyle = ((wx * wy) % 7 === 0) ? b.neon : 'rgba(148, 163, 184, 0.25)';
+              ctx.fillRect(wx, wy, 10, 14);
+            }
+          }
+        }
+      }
+
+      // Flying neon cyber cars
+      for (const c of cars) {
+        c.x += c.vx * dt;
+        if (c.x > WORLD_W + 40) c.x = -40;
+        if (c.x < -40) c.x = WORLD_W + 40;
+        ctx.fillStyle = c.c;
+        ctx.fillRect(c.x, c.y + paraY * 0.6, 22, 6);
+        ctx.fillStyle = 'rgba(255,255,255,0.6)';
+        ctx.fillRect(c.x + (c.vx > 0 ? 18 : 0), c.y + paraY * 0.6, 4, 6);
+      }
+
+      // Falling neon rain streaks
+      ctx.strokeStyle = 'rgba(0, 245, 255, 0.22)';
+      ctx.lineWidth = 2;
+      for (const r of rains) {
+        r.y = (r.y + r.spd * dt) % WORLD_H;
+        ctx.beginPath();
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - 4, r.y + r.len);
+        ctx.stroke();
+      }
+    }
+
+    function drawDesk() {
+      // Sleek dark RGB office desk at DESK_Y (world space)
+      ctx.fillStyle = '#181e36';
+      ctx.fillRect(0, DESK_Y, WORLD_W, 240);
+      // Glowing cyan-to-magenta RGB LED strip!
+      const lg = ctx.createLinearGradient(0, DESK_Y, WORLD_W, DESK_Y);
+      lg.addColorStop(0, '#00f5ff');
+      lg.addColorStop(0.5, '#ff2bd6');
+      lg.addColorStop(1, '#00f5ff');
+      ctx.fillStyle = lg;
+      ctx.fillRect(0, DESK_Y, WORLD_W, 10);
+      ctx.fillStyle = 'rgba(0, 245, 255, 0.22)';
+      ctx.fillRect(0, DESK_Y + 10, WORLD_W, 14);
+    }
+
+    function drawBlock(b, rot = 0) {
+      const img = sprites[b.kind];
+      if (!img || !img.complete || img.naturalWidth === 0) return;
+      ctx.save();
+      ctx.translate(b.x, b.y + b.h / 2);
+      ctx.rotate(rot);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, -b.w / 2, -b.h / 2, b.w, b.h);
+      ctx.restore();
+    }
+
+    function drawHud() {
+      ctx.fillStyle = 'rgba(10, 14, 30, 0.84)';
+      ctx.fillRect(24, 24, WORLD_W - 48, 92);
+      ctx.strokeStyle = state.combo >= 3 ? '#ff2bd6' : '#00f5ff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(24, 24, WORLD_W - 48, 92);
+
+      ctx.fillStyle = '#00f5ff';
+      ctx.font = '900 36px monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(`${state.floors} 层`, 48, 74);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('当前塔高', 48, 102);
+
+      if (state.combo >= 2) {
+        ctx.fillStyle = '#ff6be6';
+        ctx.font = '900 26px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`⚡ PERFECT ×${state.combo}`, WORLD_W / 2, 78);
+      }
+
+      ctx.fillStyle = '#ffe600';
+      ctx.font = '900 34px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${state.score}`, WORLD_W - 48, 74);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.fillText('摸鱼得分', WORLD_W - 48, 102);
+
+      // Subtle bottom tap hint on floor 0
+      if (state.floors === 0 && state.status === 'playing') {
+        ctx.fillStyle = 'rgba(0, 245, 255, 0.9)';
+        ctx.font = '900 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('👇 轻点屏幕任意处，精准松爪叠高！', WORLD_W / 2, WORLD_H - 60);
+      }
+    }
+
+    function renderOverlay() {
+      if (state.status === 'playing') {
+        overlay.classList.add('hidden');
+        return;
+      }
+      overlay.classList.remove('hidden');
+
+      if (state.status === 'idle') {
+        card.innerHTML = `
+          <div class="badge">16-bit 深夜赛博像素</div>
+          <h1>摸鱼叠高塔</h1>
+          <p>雨夜加班不干活！点击屏幕松开霓虹机械爪，把工位杂物叠上赛博夜空。<br/><b>精准对齐触发 PERFECT 霓虹连击！</b></p>
+          <div class="sprites-row">
+            <div class="sp-cell"><img src="./assets/box.png" /><span>快递箱</span></div>
+            <div class="sp-cell"><img src="./assets/keyboard.png" /><span>RGB键盘</span></div>
+            <div class="sp-cell"><img src="./assets/crt.png" /><span>CRT屏</span></div>
+            <div class="sp-cell"><img src="./assets/cat.png" /><span>赛博黑猫</span></div>
+          </div>
+          <button class="btn" id="startBtn">开叠！冲破赛博夜空</button>
+          <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
+        `;
+        document.getElementById('startBtn').addEventListener('click', () => {
+          state = startStackGame();
+          renderOverlay();
+        });
+        return;
+      }
+
+      const res = evaluateStackResult(state);
+      card.innerHTML = `
+        <div class="badge">${res.badge}</div>
+        <h1>${res.rank}</h1>
+        <p>${res.summary}</p>
+        <div class="stats">
+          <div class="stat"><b>${state.floors}</b><span>叠高层数</span></div>
+          <div class="stat"><b>${state.score}</b><span>总得分</span></div>
+          <div class="stat"><b>${state.maxCombo}</b><span>最高连击</span></div>
+        </div>
+        <button class="btn" id="retryBtn">再来一局</button>
+        <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
+      `;
+      document.getElementById('retryBtn').addEventListener('click', () => {
+        state = startStackGame();
+        renderOverlay();
+      });
+    }
+
+    function loop(ts) {
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+
+      const prevStatus = state.status;
+      state = stepStackGame(state, dt);
+      if (state.status !== prevStatus) {
+        setTimeout(() => renderOverlay(), 750);
+      }
+
+      ctx.save();
+      if (state.shakeTimer > 0) {
+        const m = 12 * (state.shakeTimer / 0.4);
+        ctx.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2);
+      }
+
+      drawBackground(dt, ts);
+
+      // World camera transform (scrolls smoothly upward as tower climbs!)
+      ctx.save();
+      ctx.translate(0, -state.cameraY);
+
+      drawDesk();
+      for (const b of state.tower) drawBlock(b, 0);
+
+      // Swinging neon crane cable + current block
+      if (state.currentBlock) {
+        const cb = state.currentBlock;
+        if (!cb.dropping) {
+          ctx.strokeStyle = '#00f5ff';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(cb.x, state.cameraY);
+          ctx.lineTo(cb.x, cb.y);
+          ctx.stroke();
+          // Glowing claw clamp
+          ctx.fillStyle = '#ff2bd6';
+          ctx.fillRect(cb.x - 18, cb.y - 10, 36, 12);
+        }
+        drawBlock(cb, 0);
+      }
+
+      if (state.fallingBlock) {
+        drawBlock(state.fallingBlock, state.fallingBlock.rot);
+      }
+
+      for (const w of state.waves) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, w.life / w.maxLife);
+        ctx.strokeStyle = w.color;
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+      for (const p of state.particles) {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.r / 2, p.y - p.r / 2, p.r, p.r);
+        ctx.restore();
+      }
+      for (const f of state.floats) {
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, f.life * 1.2);
+        ctx.font = '900 28px monospace';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = '#070914';
+        ctx.lineWidth = 6;
+        ctx.strokeText(f.text, f.x, f.y);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, f.x, f.y);
+        ctx.restore();
+      }
+
+      ctx.restore(); // end camera transform
+
+      if (state.flashAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = state.flashAlpha;
+        ctx.fillStyle = '#00f5ff';
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+        ctx.restore();
+      }
+
+      if (state.status !== 'idle') drawHud();
+      ctx.restore();
+      requestAnimationFrame(loop);
+    }
+
+    renderOverlay();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
