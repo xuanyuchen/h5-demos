@@ -112,8 +112,9 @@ export function createBatteryGame(rng = Math.random) {
     plate,
     plateInput: '',
     wrongExitCount: 0,
-    nextPopupIn: 3.2,
-    popupSeq: 0
+    nextPopupIn: 7.5,
+    popupSeq: 0,
+    maxPopups: 3
   };
 }
 
@@ -143,12 +144,12 @@ export function tickGame(state, dtSec, rng = Math.random) {
   let nextPopupIn = state.nextPopupIn - dtSec;
   let popupSeq = state.popupSeq;
 
-  if (!activePopup && nextPopupIn <= 0) {
+  if (!activePopup && nextPopupIn <= 0 && popupSeq < (state.maxPopups ?? 3)) {
     const template = POPUP_TYPES[popupSeq % POPUP_TYPES.length];
     const corner = Math.floor(rng() * 4); // 0: TL, 1: TR, 2: BL, 3: BR
     activePopup = { ...template, corner };
     popupSeq += 1;
-    nextPopupIn = 4.2 + rng() * 2.0;
+    nextPopupIn = 11.5 + rng() * 3.0;
   }
 
   return {

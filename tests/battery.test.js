@@ -15,20 +15,25 @@ import {
 
 const fixedRng = () => 0.25;
 
-test('battery game starts at 45s and spawns popup after timer threshold', () => {
+test('battery game starts at 45s and spawns popup after timer threshold (max 3)', () => {
   let s = startGame(createBatteryGame(fixedRng));
   assert.equal(s.status, 'playing');
   assert.equal(s.timeLeft, INITIAL_TIME_SEC);
   assert.equal(s.activePopup, null);
 
+  // Should NOT spam popup at 3.5s
   s = tickGame(s, 3.5, fixedRng);
-  assert.ok(s.activePopup !== null, 'should spawn popup after 3.2s');
+  assert.equal(s.activePopup, null);
+
+  // Spawns first popup after 7.5s
+  s = tickGame(s, 4.5, fixedRng);
+  assert.ok(s.activePopup !== null, 'should spawn first popup after 7.5s');
   assert.equal(s.activePopup.id, 'shake_ad');
 });
 
 test('dismissing popup safely adds bonus; clicking trap penalizes and can lose', () => {
   let s = startGame(createBatteryGame(fixedRng));
-  s = tickGame(s, 3.5, fixedRng);
+  s = tickGame(s, 8.0, fixedRng);
   const before = s.timeLeft;
   s = resolvePopup(s, 'safe');
   assert.equal(s.activePopup, null);
