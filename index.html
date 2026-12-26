@@ -10,52 +10,56 @@
     body {
       margin: 0; min-height: 100dvh; background: #090b10; color: #f5f7ff;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
-      display: flex; justify-content: center; padding: 28px 18px;
+      display: flex; justify-content: center; padding: 26px 18px;
     }
     .wrap { width: 100%; max-width: 420px; }
     .tag {
-      display: inline-block; font-size: 11.5px; font-weight: 700; color: #64b5ff;
-      background: rgba(10,132,255,0.16); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
+      display: inline-block; font-size: 11.5px; font-weight: 700; color: #fcd34d;
+      background: rgba(251,191,36,0.16); padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;
     }
     h1 { margin: 0 0 8px; font-size: 24px; }
-    .desc { margin: 0 0 22px; color: #8e98b0; font-size: 13.5px; line-height: 1.55; }
+    .desc { margin: 0 0 20px; color: #8e98b0; font-size: 13.5px; line-height: 1.55; }
     .demo-card {
       display: block; text-decoration: none; color: inherit;
-      background: #141824; border: 1px solid rgba(255,255,255,0.09);
+      background: #141824; border: 1.5px solid rgba(255,255,255,0.09);
       border-radius: 18px; padding: 18px; margin-bottom: 14px;
       transition: transform 0.1s ease, border-color 0.2s ease;
     }
-    .demo-card:active { transform: scale(0.98); border-color: #64b5ff; }
+    .demo-card.featured {
+      border-color: rgba(251,191,36,0.55);
+      background: linear-gradient(160deg, #1b2238, #141824);
+    }
+    .demo-card:active { transform: scale(0.98); }
     .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
     .card-title { font-size: 18px; font-weight: 800; }
-    .pill-red { font-size: 11px; font-weight: 800; background: rgba(255,59,48,0.18); color: #ff6961; padding: 3px 8px; border-radius: 999px; }
+    .pill-gold { font-size: 11px; font-weight: 800; background: rgba(251,191,36,0.22); color: #fcd34d; padding: 3px 8px; border-radius: 999px; }
     .pill-yel { font-size: 11px; font-weight: 800; background: rgba(255,230,0,0.18); color: #ffe600; padding: 3px 8px; border-radius: 999px; }
     .card-p { margin: 0 0 12px; color: #9ca6be; font-size: 13.5px; line-height: 1.5; }
-    .play-cta { font-size: 13.5px; font-weight: 800; color: #64b5ff; }
+    .play-cta { font-size: 13.5px; font-weight: 800; color: #fcd34d; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <span class="tag">纯前端离线 H5 · 手机竖屏可玩</span>
-    <h1>抖音小站 / 小红书小工具 Demo</h1>
-    <p class="desc">两个原创竖屏互动原型，零外部依赖、单手可玩，后续可直接打包发小红书小工具或抖音小站。</p>
+    <span class="tag">抖音小站 / 小红书小工具同级画风</span>
+    <h1>竖屏互动游戏 Demo</h1>
+    <p class="desc">纯前端离线 H5，零外部请求，手机点开即玩。</p>
 
-    <a class="demo-card" href="./battery-1pct/index.html">
+    <a class="demo-card featured" href="./renovation-hunt/index.html">
       <div class="card-top">
-        <span class="card-title">1. 最后 1% 电量求生</span>
-        <span class="pill-red">限时微操 · 45秒</span>
+        <span class="card-title">🏠 老破小抓装修（精绘版）</span>
+        <span class="pill-gold">最新 · 9:16 美术</span>
       </div>
-      <p class="card-p">深夜末班地铁红电报警，边躲摇一摇开屏广告和老板 59 秒语音，边完成出站、发定位、记车牌上车。</p>
-      <div class="play-cta">点击立刻试玩 →</div>
+      <p class="card-p">5 层 15 间卡通剖面公寓 + 4 个透明精绘角色！只拍冒红波的电钻工，误伤橘猫/剁馅阿姨会被暴躁大爷飞砸蓝拖鞋！</p>
+      <div class="play-cta">点击立刻开抓 →</div>
     </a>
 
     <a class="demo-card" href="./anti-haggle/index.html">
       <div class="card-top">
-        <span class="card-title">2. 二手出闲置：防砍价实战</span>
-        <span class="pill-yel">对话喜剧 · 血压博弈</span>
+        <span class="card-title">💬 二手出闲置：防砍价剧场</span>
+        <span class="pill-yel">漫画剧场 + 对话</span>
       </div>
-      <p class="card-p">应付大学生屠龙刀、道德绑架、到手刀，守住血压别被气晕，同时别把最后一位正常买家怼跑。</p>
-      <div class="play-cta">点击立刻试玩 →</div>
+      <p class="card-p">顶部卡通漫画对线 + 屠龙刀砍价，反杀踢飞奇葩买家，别把最后一位正常买家怼跑。</p>
+      <div class="play-cta" style="color:#64b5ff;">点击试玩 →</div>
     </a>
   </div>
 </body>
