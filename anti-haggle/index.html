@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>二手出闲置：防砍价实战</title>
+  <title>二手出闲置：防砍价剧场版</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>💬</text></svg>" />
   <style>
     :root {
@@ -14,7 +14,6 @@
       --muted: #7a8296;
       --red: #ff3b30;
       --green: #16a34a;
-      --amber: #f59e0b;
       --border: #e6e8ef;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -28,144 +27,110 @@
       width: 100%; max-width: 430px; height: 100dvh; margin: 0 auto;
       background: var(--bg); display: flex; flex-direction: column; overflow: hidden;
     }
-    .app.shake { animation: shake 0.28s ease; }
-    @keyframes shake {
-      0%,100% { transform: translateX(0); }
-      25% { transform: translateX(-7px); }
-      75% { transform: translateX(7px); }
-    }
 
-    /* Header */
-    .header {
-      background: var(--white);
-      padding: calc(10px + env(safe-area-inset-top)) 14px 10px;
+    /* Live 60fps Comic Canvas Stage */
+    .stage-wrap {
+      position: relative; width: 100%; height: 225px; flex-shrink: 0;
+      background: #1c2233; border-bottom: 3px solid var(--dark); overflow: hidden;
+    }
+    #stageCanvas { display: block; width: 100%; height: 100%; }
+
+    /* Compact HUD strip */
+    .hud-strip {
+      background: var(--white); padding: 7px 12px;
       border-bottom: 1px solid var(--border);
-    }
-    .header-top {
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    .buyer-title { font-size: 16px; font-weight: 800; display: flex; align-items: center; gap: 6px; }
-    .progress-pill {
-      font-size: 11.5px; font-weight: 700; background: #fff7cc; color: #8c6500;
-      padding: 3px 9px; border-radius: 999px;
-    }
-
-    /* Item bar */
-    .item-bar {
-      display: flex; align-items: center; justify-content: space-between;
-      background: #fafafa; border: 1px solid var(--border); border-radius: 12px;
-      padding: 8px 11px; margin-top: 8px;
-    }
-    .item-name { font-size: 13px; font-weight: 700; }
-    .item-price { font-size: 14px; font-weight: 800; color: var(--red); }
-
-    /* Dual HUD */
-    .hud-row {
-      display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px; margin-top: 8px;
+      display: grid; grid-template-columns: 1.35fr 1fr; gap: 8px;
     }
     .hud-box {
-      background: #f7f8fb; border: 1px solid var(--border); border-radius: 10px; padding: 6px 9px;
+      background: #f7f8fb; border: 1px solid var(--border); border-radius: 10px; padding: 5px 8px;
     }
     .hud-head {
-      display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; color: var(--muted);
+      display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; color: var(--muted);
     }
-    .bp-track {
-      height: 7px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 5px;
-    }
-    .bp-fill { height: 100%; background: var(--green); transition: width 0.3s ease, background 0.3s ease; }
+    .bp-track { height: 7px; background: #e5e7eb; border-radius: 999px; overflow: hidden; margin-top: 4px; }
+    .bp-fill { height: 100%; background: var(--green); transition: width 0.25s ease, background 0.25s ease; }
 
-    /* Chat area */
+    /* Chat feed */
     .chat {
-      flex: 1; padding: 14px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px;
+      flex: 1; padding: 10px 12px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px;
     }
-    .msg-row { display: flex; gap: 8px; align-items: flex-start; max-width: 88%; }
+    .msg-row { display: flex; gap: 8px; align-items: flex-start; max-width: 90%; }
     .msg-row.me { align-self: flex-end; flex-direction: row-reverse; }
     .avatar {
-      width: 34px; height: 34px; border-radius: 50%; background: var(--white);
+      width: 30px; height: 30px; border-radius: 50%; background: var(--white);
       border: 1px solid var(--border); display: flex; align-items: center; justify-content: center;
-      font-size: 18px; flex-shrink: 0;
+      font-size: 16px; flex-shrink: 0;
     }
     .bubble {
-      padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.5;
+      padding: 8px 11px; border-radius: 13px; font-size: 13.5px; line-height: 1.45;
       background: var(--white); border: 1px solid var(--border);
-      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
     }
-    .msg-row.me .bubble {
-      background: var(--yellow); border-color: #eed400; font-weight: 600;
-    }
+    .msg-row.me .bubble { background: var(--yellow); border-color: #e5cb00; font-weight: 700; }
 
-    /* Action panel */
+    /* Actions */
     .actions {
       background: var(--white); border-top: 1px solid var(--border);
-      padding: 10px 12px calc(14px + env(safe-area-inset-bottom));
-      display: flex; flex-direction: column; gap: 8px;
+      padding: 8px 12px calc(12px + env(safe-area-inset-bottom));
+      display: flex; flex-direction: column; gap: 6px;
     }
-    .action-tip { font-size: 11.5px; color: var(--muted); font-weight: 600; }
     .choice-btn {
       width: 100%; text-align: left; background: #f8f9fc; color: var(--dark);
-      border: 1px solid #dde1ec; border-radius: 12px; padding: 11px 13px;
-      font-size: 13.5px; font-weight: 700; cursor: pointer;
+      border: 1.5px solid #dde1ec; border-radius: 11px; padding: 9.5px 12px;
+      font-size: 13px; font-weight: 700; cursor: pointer;
     }
-    .choice-btn:active { background: #fff5b8; border-color: #e5c900; transform: scale(0.99); }
+    .choice-btn:active { background: #fff5b8; border-color: #d9be00; transform: scale(0.99); }
     .next-btn {
-      width: 100%; border: none; border-radius: 12px; padding: 13px;
+      width: 100%; border: none; border-radius: 12px; padding: 12px;
       background: var(--dark); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer;
     }
 
-    /* Item picker overlay / End modal */
     .result-card {
-      background: var(--white); border: 1px solid var(--border); border-radius: 18px;
-      padding: 18px; margin: 8px 0; box-shadow: 0 8px 24px rgba(0,0,0,0.06);
+      background: var(--white); border: 1.5px solid var(--dark); border-radius: 16px;
+      padding: 14px; margin: 4px 0;
     }
     .badge {
-      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 800;
-      margin-bottom: 8px;
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 800;
+      margin-bottom: 6px;
     }
     .badge.win { background: #dcfce7; color: #166534; }
     .badge.lose { background: #fee2e2; color: #b91c1c; }
-    .result-card h2 { margin: 0 0 8px; font-size: 21px; }
-    .result-card p { margin: 0 0 14px; font-size: 13.5px; color: var(--muted); line-height: 1.5; }
-    .item-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+    .result-card h2 { margin: 0 0 6px; font-size: 19px; }
+    .result-card p { margin: 0 0 10px; font-size: 13px; color: var(--muted); line-height: 1.45; }
+    .item-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .item-pill {
-      font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 999px;
+      font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 999px;
       background: #f1f3f8; border: 1px solid var(--border); cursor: pointer;
     }
     .item-pill.active { background: var(--yellow); border-color: #d8c000; }
     .btn-row { display: flex; gap: 8px; }
     .btn-primary {
-      flex: 1; border: none; border-radius: 12px; padding: 12px;
-      background: var(--dark); color: #fff; font-size: 14px; font-weight: 800; cursor: pointer;
+      flex: 1; border: none; border-radius: 11px; padding: 11px;
+      background: var(--dark); color: #fff; font-size: 13.5px; font-weight: 800; cursor: pointer;
     }
     .btn-secondary {
-      flex: 1; border: 1px solid var(--border); border-radius: 12px; padding: 12px;
-      background: #f8f9fc; color: var(--dark); font-size: 14px; font-weight: 700; cursor: pointer;
+      flex: 1; border: 1px solid var(--border); border-radius: 11px; padding: 11px;
+      background: #f8f9fc; color: var(--dark); font-size: 13.5px; font-weight: 700; cursor: pointer;
     }
     .back-link {
-      display: block; text-align: center; margin-top: 10px; color: var(--muted);
+      display: block; text-align: center; margin-top: 8px; color: var(--muted);
       font-size: 12px; text-decoration: none;
     }
   </style>
 </head>
 <body>
-  <div class="app" id="app">
-    <div class="header">
-      <div class="header-top">
-        <div class="buyer-title" id="buyerTitle">买家</div>
-        <span class="progress-pill" id="progressPill">买家 1 / 4</span>
+  <div class="app">
+    <div class="stage-wrap">
+      <canvas id="stageCanvas"></canvas>
+    </div>
+
+    <div class="hud-strip">
+      <div class="hud-box">
+        <div class="hud-head"><span>我的血压</span><span id="bpVal">85 / 180</span></div>
+        <div class="bp-track"><div class="bp-fill" id="bpFill" style="width:47%"></div></div>
       </div>
-      <div class="item-bar">
-        <span class="item-name" id="itemName">九成新掌机</span>
-        <span class="item-price" id="itemPrice">标价 ¥1500</span>
-      </div>
-      <div class="hud-row">
-        <div class="hud-box">
-          <div class="hud-head"><span>我的血压</span><span id="bpVal">85 / 180</span></div>
-          <div class="bp-track"><div class="bp-fill" id="bpFill" style="width:47%"></div></div>
-        </div>
-        <div class="hud-box">
-          <div class="hud-head"><span>对方出价</span><span style="color:#ff3b30;" id="offerVal">¥225</span></div>
-          <div style="font-size:11px;color:#7a8296;margin-top:4px;" id="floorVal">心理底价 ¥1350</div>
-        </div>
+      <div class="hud-box">
+        <div class="hud-head"><span id="itemLabel">标价 ¥1500</span><span style="color:#ff3b30;" id="offerVal">出价 ¥225</span></div>
+        <div style="font-size:11px;color:#7a8296;margin-top:3px;" id="progressText">买家 1 / 4 · 底价 ¥1350</div>
       </div>
     </div>
 
@@ -183,86 +148,304 @@
       evaluateHaggleResult
     } from './engine.js';
 
-    const appEl = document.getElementById('app');
-    const buyerTitleEl = document.getElementById('buyerTitle');
-    const progressPillEl = document.getElementById('progressPill');
-    const itemNameEl = document.getElementById('itemName');
-    const itemPriceEl = document.getElementById('itemPrice');
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
     const bpValEl = document.getElementById('bpVal');
     const bpFillEl = document.getElementById('bpFill');
+    const itemLabelEl = document.getElementById('itemLabel');
     const offerValEl = document.getElementById('offerVal');
-    const floorValEl = document.getElementById('floorVal');
+    const progressTextEl = document.getElementById('progressText');
     const chatEl = document.getElementById('chat');
     const actionsEl = document.getElementById('actions');
+
+    const STAGE_W = 390;
+    const STAGE_H = 225;
 
     let currentItemId = 'handheld';
     let state = createHaggleGame(currentItemId);
 
-    function shakeApp() {
-      appEl.classList.remove('shake');
-      void appEl.offsetWidth;
-      appEl.classList.add('shake');
+    // 60fps Canvas stage animation state
+    const anim = {
+      buyerX: 295,
+      buyerY: 138,
+      buyerVx: 0,
+      buyerVy: 0,
+      buyerRot: 0,
+      buyerVrot: 0,
+      buyerKicked: false,
+      swordSwing: 0,
+      shake: 0,
+      stampText: '',
+      stampColor: '#16a34a',
+      stampScale: 0,
+      particles: [],
+      floats: []
+    };
+
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(canvas.width / STAGE_W, 0, 0, canvas.height / STAGE_H, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function resetBuyerPose() {
+      anim.buyerX = 295;
+      anim.buyerY = 138;
+      anim.buyerVx = 0;
+      anim.buyerVy = 0;
+      anim.buyerRot = 0;
+      anim.buyerVrot = 0;
+      anim.buyerKicked = false;
+      anim.swordSwing = 0;
+      anim.stampText = '';
+      anim.stampScale = 0;
     }
 
-    function downloadCert(res) {
-      const c = document.createElement('canvas');
-      c.width = 750; c.height = 960;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#fffdf2';
-      ctx.fillRect(0, 0, 750, 960);
-      ctx.strokeStyle = '#191c24';
-      ctx.lineWidth = 8;
-      ctx.strokeRect(36, 36, 678, 888);
+    function spawnBurst(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+        const spd = 60 + Math.random() * 140;
+        anim.particles.push({
+          x, y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 40,
+          r: 3 + Math.random() * 4,
+          color,
+          life: 0.7 + Math.random() * 0.3
+        });
+      }
+    }
 
-      ctx.fillStyle = '#ffe600';
-      ctx.fillRect(36, 36, 678, 120);
+    function triggerKickBuyer() {
+      anim.buyerKicked = true;
+      anim.buyerVx = 420;
+      anim.buyerVy = -260;
+      anim.buyerVrot = 11;
+      anim.shake = 0.22;
+      spawnBurst(285, 130, '#ffe600', 18);
+      anim.floats.push({ x: 240, y: 82, text: '💥 反杀踢飞!', color: '#ffe600', life: 1.1 });
+    }
+
+    function triggerSwordSlash(bpGain) {
+      anim.swordSwing = 1.0;
+      anim.shake = 0.3;
+      spawnBurst(105, 128, '#ff3b30', 18);
+      anim.floats.push({ x: 110, y: 78, text: `💢 血压 +${bpGain}!`, color: '#ff5c52', life: 1.1 });
+    }
+
+    function triggerSoldCelebration(price) {
+      anim.stampText = `已成交 ¥${price}`;
+      anim.stampColor = '#22c55e';
+      anim.stampScale = 2.4;
+      anim.shake = 0.2;
+      spawnBurst(195, 100, '#ffe600', 26);
+      spawnBurst(195, 100, '#22c55e', 18);
+    }
+
+    function drawComicStage(dt) {
+      // Update physics
+      if (anim.buyerKicked) {
+        anim.buyerX += anim.buyerVx * dt;
+        anim.buyerY += anim.buyerVy * dt;
+        anim.buyerVy += 680 * dt;
+        anim.buyerRot += anim.buyerVrot * dt;
+      }
+      if (anim.swordSwing > 0) anim.swordSwing = Math.max(0, anim.swordSwing - dt * 2.8);
+      if (anim.shake > 0) anim.shake = Math.max(0, anim.shake - dt);
+      if (anim.stampScale > 1) anim.stampScale = Math.max(1, anim.stampScale - dt * 5.5);
+
+      // Steam particles when seller BP high
+      if (state.bp >= 120 && Math.random() < 0.28) {
+        anim.particles.push({
+          x: 92 + (Math.random() - 0.5) * 34,
+          y: 88,
+          vx: (Math.random() - 0.5) * 18,
+          vy: -45 - Math.random() * 25,
+          r: 4 + Math.random() * 3,
+          color: 'rgba(255,255,255,0.75)',
+          life: 0.55
+        });
+      }
+
+      anim.particles = anim.particles
+        .map(p => ({ ...p, x: p.x + p.vx * dt, y: p.y + p.vy * dt, life: p.life - dt }))
+        .filter(p => p.life > 0);
+      anim.floats = anim.floats
+        .map(f => ({ ...f, y: f.y - 34 * dt, life: f.life - dt }))
+        .filter(f => f.life > 0);
+
+      ctx.save();
+      if (anim.shake > 0) {
+        const m = 6 * (anim.shake / 0.3);
+        ctx.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2);
+      }
+
+      // Comic backdrop
+      const bg = ctx.createLinearGradient(0, 0, 0, STAGE_H);
+      bg.addColorStop(0, '#fff7cc');
+      bg.addColorStop(1, '#ffe58f');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+
+      // Halftone / speed stripes
+      ctx.strokeStyle = 'rgba(25, 28, 36, 0.06)';
+      ctx.lineWidth = 6;
+      for (let x = -40; x < STAGE_W + 40; x += 28) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x - 30, STAGE_H); ctx.stroke();
+      }
+
+      // Floor
+      ctx.fillStyle = '#1e2436';
+      ctx.fillRect(0, 186, STAGE_W, 40);
+
+      // Top VS banner
       ctx.fillStyle = '#191c24';
-      ctx.font = 'bold 36px sans-serif';
-      ctx.fillText('二手出闲置 · 防砍价段位鉴定书', 84, 110);
+      ctx.font = '900 13px sans-serif';
+      ctx.textAlign = 'center';
+      const buyer = state.buyers[state.buyerIndex];
+      ctx.fillText(`第 ${state.buyerIndex + 1} 轮对线 · ${buyer.name}`, STAGE_W / 2, 24);
 
-      ctx.fillStyle = state.status === 'won' ? '#16a34a' : '#ff3b30';
-      ctx.font = 'bold 54px sans-serif';
-      ctx.fillText(res.rank, 84, 260);
+      // Draw Seller (Left)
+      const bob = Math.sin(performance.now() / 220) * 3;
+      ctx.save();
+      ctx.translate(95, 138 + bob);
+      // Body
+      ctx.fillStyle = '#3b82f6';
+      ctx.strokeStyle = '#191c24';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(-24, 14, 48, 36, 12); ctx.fill(); ctx.stroke();
+      // Head (turns redder as BP rises!)
+      const angryRatio = Math.max(0, (state.bp - 85) / (MAX_BP - 85));
+      ctx.fillStyle = angryRatio > 0.55 ? '#ff7875' : angryRatio > 0.25 ? '#ffd591' : '#ffe7ba';
+      ctx.beginPath(); ctx.arc(0, -14, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Eyes & brows
+      ctx.fillStyle = '#191c24';
+      ctx.beginPath(); ctx.arc(-10, -16, 3.5, 0, Math.PI * 2); ctx.arc(10, -16, 3.5, 0, Math.PI * 2); ctx.fill();
+      if (angryRatio > 0.3) {
+        ctx.strokeStyle = '#191c24'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(-17, -25); ctx.lineTo(-5, -20); ctx.moveTo(17, -25); ctx.lineTo(5, -20); ctx.stroke();
+      }
+      // Mouth
+      ctx.beginPath();
+      if (state.status === 'won') {
+        ctx.arc(0, -6, 8, 0, Math.PI);
+      } else if (angryRatio > 0.4) {
+        ctx.arc(0, 2, 7, Math.PI, 0);
+      } else {
+        ctx.moveTo(-7, -4); ctx.lineTo(7, -4);
+      }
+      ctx.stroke();
+      // Tag
+      ctx.fillStyle = '#191c24';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('卖家(你)', 0, 66);
+      ctx.restore();
 
-      ctx.fillStyle = '#4b5563';
+      // Draw Buyer (Right)
+      ctx.save();
+      ctx.translate(anim.buyerX, anim.buyerY + bob * -1);
+      ctx.rotate(anim.buyerRot);
+      // Body
+      ctx.fillStyle = buyer.isRealBuyer ? '#16a34a' : '#ef4444';
+      ctx.strokeStyle = '#191c24';
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(-24, 14, 48, 36, 12); ctx.fill(); ctx.stroke();
+      // Head
+      ctx.fillStyle = '#ffe7ba';
+      ctx.beginPath(); ctx.arc(0, -14, 28, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Emoji hat/avatar on head
       ctx.font = '26px sans-serif';
-      ctx.fillText(res.summary.slice(0, 22), 84, 330);
-      if (res.summary.length > 22) ctx.fillText(res.summary.slice(22), 84, 372);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(buyer.avatar, 0, -14);
 
-      const rows = [
-        ['挂售闲置', state.item.name],
-        ['最终成交价', state.soldPrice ? `¥${state.soldPrice}` : '未成交'],
-        ['击退奇葩数', `${state.weirdosHandled} / 3 位`],
-        ['最高血压值', `${state.peakBp} mmHg`]
-      ];
-      rows.forEach(([k, v], i) => {
-        const y = 470 + i * 82;
-        ctx.fillStyle = '#6b7280';
+      // Giant Dragon-Slayer Knife ("屠龙刀") for lowballers!
+      if (!buyer.isRealBuyer) {
+        ctx.save();
+        ctx.translate(-26, 8);
+        const swingAng = -0.5 - Math.sin(anim.swordSwing * Math.PI) * 1.4;
+        ctx.rotate(swingAng);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.strokeStyle = '#191c24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0); ctx.lineTo(-56, -14); ctx.lineTo(-64, 4); ctx.lineTo(-8, 12); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#b91c1c';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('屠龙刀', -34, 1);
+        ctx.restore();
+      } else {
+        // Real buyer holds green cash bag
         ctx.font = '26px sans-serif';
-        ctx.fillText(k, 84, y);
-        ctx.fillStyle = '#111827';
-        ctx.font = 'bold 30px sans-serif';
-        ctx.fillText(v, 310, y);
-      });
+        ctx.fillText('💰', -38, 8);
+      }
 
-      ctx.fillStyle = '#9ca3af';
-      ctx.font = '22px sans-serif';
-      ctx.fillText('截屏发评论区，晒晒你遇过的离谱屠龙刀', 84, 860);
+      ctx.fillStyle = '#191c24';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.fillText(buyer.isRealBuyer ? '正常买家' : '砍价怪', 0, 66);
+      ctx.restore();
 
-      const a = document.createElement('a');
-      a.download = `anti-haggle-${state.status}.png`;
-      a.href = c.toDataURL('image/png');
-      a.click();
+      // Particles & floats
+      for (const p of anim.particles) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.5));
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      for (const f of anim.floats) {
+        ctx.globalAlpha = Math.max(0, Math.min(1, f.life * 1.2));
+        ctx.fillStyle = f.color;
+        ctx.strokeStyle = '#191c24';
+        ctx.lineWidth = 3;
+        ctx.font = '900 18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeText(f.text, f.x, f.y);
+        ctx.fillText(f.text, f.x, f.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // Big Stamp on win
+      if (anim.stampText) {
+        ctx.save();
+        ctx.translate(STAGE_W / 2, STAGE_H / 2);
+        ctx.rotate(-0.18);
+        ctx.scale(anim.stampScale, anim.stampScale);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.strokeStyle = anim.stampColor;
+        ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.roundRect(-95, -28, 190, 56, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = anim.stampColor;
+        ctx.font = '900 24px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(anim.stampText, 0, 0);
+        ctx.restore();
+      }
+
+      ctx.restore();
     }
+
+    let lastTs = 0;
+    function loop(ts) {
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+      drawComicStage(dt);
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
 
     function render() {
       const buyer = state.buyers[state.buyerIndex];
-      buyerTitleEl.textContent = `${buyer.avatar} ${buyer.name}`;
-      progressPillEl.textContent = `买家 ${state.buyerIndex + 1} / ${state.buyers.length}`;
-      itemNameEl.textContent = state.item.name;
-      itemPriceEl.textContent = `标价 ¥${state.item.listPrice}`;
-      offerValEl.textContent = `¥${buyer.initialOffer}`;
-      floorValEl.textContent = `心理底价 ¥${state.item.floorPrice}`;
+      itemLabelEl.textContent = `标价 ¥${state.item.listPrice}`;
+      offerValEl.textContent = `出价 ¥${buyer.initialOffer}`;
+      progressTextEl.textContent = `买家 ${state.buyerIndex + 1} / ${state.buyers.length} · 底价 ¥${state.item.floorPrice}`;
 
       const bpPct = Math.round((state.bp / MAX_BP) * 100);
       bpValEl.textContent = `${state.bp} / ${MAX_BP}`;
@@ -284,29 +467,31 @@
             <span class="badge ${isWin ? 'win' : 'lose'}">${res.badge}</span>
             <h2>${res.rank}</h2>
             <p>${res.summary}</p>
-            <div style="font-size:12px;color:#7a8296;margin-bottom:6px;font-weight:700;">换一件闲置再来一局：</div>
             <div class="item-pills">
               ${ITEMS.map(it => `<button class="item-pill ${it.id === currentItemId ? 'active' : ''}" data-item="${it.id}">${it.tag} ¥${it.listPrice}</button>`).join('')}
             </div>
             <div class="btn-row">
-              <button class="btn-primary" id="saveCertBtn">保存鉴定书</button>
-              <button class="btn-secondary" id="replayBtn">再卖一次</button>
+              <button class="btn-primary" id="replayBtn">再卖一次</button>
+              <button class="btn-secondary" id="otherBtn">玩1%电量作战</button>
             </div>
-            <a class="back-link" href="../index.html">← 去玩另一个《最后 1% 电量求生》</a>
           </div>
         `;
-        actionsEl.innerHTML = `<div class="action-tip" style="text-align:center;">本局已结束 · 换个闲置或再试一次不同回复</div>`;
+        actionsEl.innerHTML = `<div style="text-align:center;font-size:12px;color:#7a8296;">本局结束 · 换个闲置或重试不同怼法</div>`;
         chatEl.scrollTop = chatEl.scrollHeight;
 
-        document.getElementById('saveCertBtn').addEventListener('click', () => downloadCert(res));
         document.getElementById('replayBtn').addEventListener('click', () => {
           state = createHaggleGame(currentItemId);
+          resetBuyerPose();
           render();
+        });
+        document.getElementById('otherBtn').addEventListener('click', () => {
+          window.location.href = '../battery-1pct/index.html';
         });
         chatEl.querySelectorAll('.item-pill').forEach(btn => {
           btn.addEventListener('click', () => {
             currentItemId = btn.dataset.item;
             state = createHaggleGame(currentItemId);
+            resetBuyerPose();
             render();
           });
         });
@@ -316,24 +501,26 @@
       chatEl.scrollTop = chatEl.scrollHeight;
 
       if (state.awaitingNext) {
-        actionsEl.innerHTML = `
-          <div class="action-tip">这位买家已处理完，下一位正在敲门…</div>
-          <button class="next-btn" id="nextBuyerBtn">接待下一位买家 →</button>
-        `;
+        actionsEl.innerHTML = `<button class="next-btn" id="nextBuyerBtn">接待下一位买家 →</button>`;
         document.getElementById('nextBuyerBtn').addEventListener('click', () => {
           state = advanceToNextBuyer(state);
+          resetBuyerPose();
           render();
         });
       } else {
-        actionsEl.innerHTML = `
-          <div class="action-tip">选一个回复（小心别气爆血压，也别误杀正常买家）：</div>
-          ${buyer.choices.map(c => `<button class="choice-btn" data-cid="${c.id}">${c.label}</button>`).join('')}
-        `;
+        actionsEl.innerHTML = buyer.choices.map(c => `<button class="choice-btn" data-cid="${c.id}">${c.label}</button>`).join('');
         actionsEl.querySelectorAll('.choice-btn').forEach(btn => {
           btn.addEventListener('click', () => {
             const prevBp = state.bp;
+            const prevWeirdos = state.weirdosHandled;
             state = pickReply(state, btn.dataset.cid);
-            if (state.bp > prevBp) shakeApp();
+            if (state.status === 'won') {
+              triggerSoldCelebration(state.soldPrice);
+            } else if (state.weirdosHandled > prevWeirdos) {
+              triggerKickBuyer();
+            } else if (state.bp > prevBp) {
+              triggerSwordSlash(state.bp - prevBp);
+            }
             render();
           });
         });

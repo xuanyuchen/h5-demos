@@ -1,75 +1,68 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  INITIAL_TIME_SEC,
-  MISSIONS,
-  createBatteryGame,
-  startGame,
-  tickGame,
-  resolvePopup,
-  completeMetroMission,
-  chooseRideExit,
-  inputPlateDigit,
-  evaluateBatteryResult
+  BATTERY_X,
+  BATTERY_Y,
+  SURVIVE_GOAL_SEC,
+  createActionGame,
+  startActionGame,
+  spawnEntity,
+  hitAtPoint,
+  stepActionGame,
+  evaluateActionResult
 } from '../battery-1pct/engine.js';
 
-const fixedRng = () => 0.25;
+const fixedRng = () => 0.1;
 
-test('battery game starts at 45s and spawns popup after timer threshold (max 3)', () => {
-  let s = startGame(createBatteryGame(fixedRng));
-  assert.equal(s.status, 'playing');
-  assert.equal(s.timeLeft, INITIAL_TIME_SEC);
-  assert.equal(s.activePopup, null);
+test('action game spawns enemy popups and smashing them increments combo and score', () => {
+  let s = startActionGame();
+  s = spawnEntity(s, fixedRng);
+  assert.equal(s.entities.length, 1);
+  const target = s.entities[0];
+  assert.equal(target.kind, 'enemy');
 
-  // Should NOT spam popup at 3.5s
-  s = tickGame(s, 3.5, fixedRng);
-  assert.equal(s.activePopup, null);
-
-  // Spawns first popup after 7.5s
-  s = tickGame(s, 4.5, fixedRng);
-  assert.ok(s.activePopup !== null, 'should spawn first popup after 7.5s');
-  assert.equal(s.activePopup.id, 'shake_ad');
+  s = hitAtPoint(s, target.x, target.y, fixedRng);
+  assert.equal(s.entities.length, 0);
+  assert.equal(s.smashed, 1);
+  assert.equal(s.combo, 1);
+  assert.ok(s.score > 0);
+  assert.ok(s.particles.length > 0);
 });
 
-test('dismissing popup safely adds bonus; clicking trap penalizes and can lose', () => {
-  let s = startGame(createBatteryGame(fixedRng));
-  s = tickGame(s, 8.0, fixedRng);
-  const before = s.timeLeft;
-  s = resolvePopup(s, 'safe');
-  assert.equal(s.activePopup, null);
-  assert.equal(s.popupsDodged, 1);
-  assert.ok(s.timeLeft > before);
+test('enemy hitting battery deals damage and can trigger blackout loss', () => {
+  let s = startActionGame();
+  s = {
+    ...s,
+    energy: 15,
+    entities: [{
+      uid: 99,
+      id: 'shake_ad',
+      kind: 'enemy',
+      label: '摇一摇广告',
+      color: '#ff3b30',
+      radius: 34,
+      vx: 0,
+      vy: 100,
+      x: BATTERY_X,
+      y: BATTERY_Y - 10,
+      damage: 24,
+      deathReason: '被“摇一摇开屏广告”砸关机了',
+      rot: 0,
+      vrot: 0,
+      wobblePhase: 0
+    }]
+  };
 
-  // Trigger second popup and hit trap with low time
-  s = { ...s, timeLeft: 5.0, nextPopupIn: 0.1 };
-  s = tickGame(s, 0.2, fixedRng);
-  assert.ok(s.activePopup !== null);
-  s = resolvePopup(s, 'trap');
+  s = stepActionGame(s, 0.1, fixedRng);
   assert.equal(s.status, 'lost');
-  assert.equal(s.timeLeft, 0);
-  assert.ok(evaluateBatteryResult(s).summary.includes('重启'));
+  assert.equal(s.energy, 0);
+  assert.ok(evaluateActionResult(s).summary.includes('摇一摇'));
 });
 
-test('completing all 3 missions wins the game', () => {
-  let s = startGame(createBatteryGame(fixedRng));
-  s = completeMetroMission(s);
-  assert.equal(s.missionIndex, 1);
-
-  // Wrong exit costs 4s
-  const beforeWrong = s.timeLeft;
-  s = chooseRideExit(s, MISSIONS[1].exits[0]);
-  assert.equal(s.missionIndex, 1);
-  assert.equal(s.timeLeft, +(beforeWrong - 4.0).toFixed(2));
-
-  // Correct exit advances to plate mission
-  s = chooseRideExit(s, MISSIONS[1].correctExit);
-  assert.equal(s.missionIndex, 2);
-
-  // Enter correct 3 digits
-  for (const ch of s.plate.tail3) {
-    s = inputPlateDigit(s, ch);
-  }
+test('surviving 30 seconds wins with S rank when no hits taken', () => {
+  let s = startActionGame();
+  s = { ...s, survived: SURVIVE_GOAL_SEC - 0.05, smashed: 18, maxCombo: 9, hitsTaken: 0, spawnTimer: 10 };
+  s = stepActionGame(s, 0.1, fixedRng);
   assert.equal(s.status, 'won');
-  assert.equal(s.completedMissions, 3);
-  assert.equal(evaluateBatteryResult(s).rank, '1% 电量战神');
+  assert.ok(evaluateActionResult(s).rank.includes('无伤通关'));
 });

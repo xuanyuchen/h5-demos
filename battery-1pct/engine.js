@@ -1,275 +1,321 @@
-// Pure game engine for 《最后 1% 电量求生》
-// Zero DOM dependencies — 100% unit-testable and offline-safe.
+// Pure 60fps Canvas action game engine for 《最后 1% 电量：弹窗物理大作战》
+// Zero DOM dependencies — 100% unit-testable, offline-safe, portrait 390x844 logical space.
 
-export const INITIAL_TIME_SEC = 45.0;
+export const WORLD_W = 390;
+export const WORLD_H = 740;
+export const BATTERY_X = WORLD_W / 2;
+export const BATTERY_Y = WORLD_H - 115;
+export const BATTERY_R = 46;
+export const SURVIVE_GOAL_SEC = 30.0;
+export const INITIAL_ENERGY = 100; // 100 -> 0 (represents the fragile last 1%)
 
-export const MISSIONS = [
-  {
-    id: 'metro_qr',
-    step: 1,
-    title: '亮出乘车码出站',
-    shortTitle: '出站乘车码',
-    rewardSec: 5.0,
-    hint: '长按下方二维码过闸机（1.2秒）'
-  },
-  {
-    id: 'ride_location',
-    step: 2,
-    title: '给司机发准确出口',
-    shortTitle: '发定位上车',
-    rewardSec: 5.0,
-    correctExit: 'B2口 · 24h便利店门口',
-    exits: [
-      'A1口 · 施工围挡（封路）',
-      'B2口 · 24h便利店门口',
-      'C3口 · 地下停车场（没信号）'
-    ],
-    hint: '司机在地面便利店等你，别选错口！'
-  },
-  {
-    id: 'plate_confirm',
-    step: 3,
-    title: '核对车牌尾号上车',
-    shortTitle: '核对车牌号',
-    rewardSec: 0,
-    hint: '记住刚才闪过的车牌后 3 位数字并输入'
-  }
-];
-
-export const POPUP_TYPES = [
+export const ENTITY_TYPES = [
   {
     id: 'shake_ad',
-    badge: '广告',
-    title: '摇一摇领取 88 元出行神券',
-    body: '点击即可跳转第三方商城（极度耗电）',
-    trapLabel: '立即领取 88 元',
-    safeLabel: '跳过 ×',
-    trapPenaltySec: 8.0,
-    safeBonusSec: 1.5,
-    deathReason: '被“摇一摇开屏广告”直接带走'
-  },
-  {
-    id: 'os_update',
-    badge: '系统提示',
-    title: '系统更新已准备就绪',
-    body: '是否立即重启安装新版系统？',
-    trapLabel: '立即重启安装',
-    safeLabel: '稍后',
-    trapPenaltySec: 15.0,
-    safeBonusSec: 1.0,
-    deathReason: '手滑点了“立即重启系统更新”'
+    kind: 'enemy',
+    label: '摇一摇广告',
+    sub: '领88元',
+    color: '#ff3b30',
+    radius: 34,
+    speed: 135,
+    damage: 24,
+    score: 120,
+    deathReason: '被“摇一摇开屏广告”砸关机了'
   },
   {
     id: 'boss_voice',
-    badge: '工作消息',
-    title: '王总发来 59" 语音',
-    body: '“还没睡吧？明早那个方案你再顺手改三版…”',
-    trapLabel: '外放收听 59"',
-    safeLabel: '装死划掉 ×',
-    trapPenaltySec: 6.5,
-    safeBonusSec: 1.5,
-    deathReason: '死在老板半夜 59 秒语音里'
+    kind: 'enemy',
+    label: '老板59"语音',
+    sub: '在吗？',
+    color: '#22c55e',
+    radius: 32,
+    speed: 155,
+    damage: 20,
+    score: 150,
+    deathReason: '被老板半夜 59 秒语音耗干了电'
   },
   {
-    id: 'bargain_popup',
-    badge: '好友助力',
-    title: '就差 0.01% 提现 500 元！',
-    body: '帮好友点一下，马上就能领现金',
-    trapLabel: '帮 TA 砍一刀',
-    safeLabel: '残忍拒绝 ×',
-    trapPenaltySec: 7.5,
-    safeBonusSec: 1.5,
-    deathReason: '帮人砍一刀砍光了最后 1% 电'
+    id: 'os_update',
+    kind: 'enemy',
+    label: '强制系统更新',
+    sub: '立即重启',
+    color: '#f59e0b',
+    radius: 36,
+    speed: 115,
+    damage: 32,
+    score: 180,
+    deathReason: '没拦住“系统强制重启更新”'
+  },
+  {
+    id: 'fast_charge',
+    kind: 'ally',
+    label: '快充闪电',
+    sub: '+18能量',
+    color: '#38bdf8',
+    radius: 28,
+    speed: 145,
+    heal: 18,
+    score: 100,
+    deathReason: ''
   }
 ];
 
-export function generatePlate(rng = Math.random) {
-  const prefixes = ['沪A·D', '京B·F', '粤B·D', '浙A·D', '川A·D'];
-  const prefix = prefixes[Math.floor(rng() * prefixes.length)];
-  const d1 = Math.floor(rng() * 10);
-  const d2 = Math.floor(rng() * 10);
-  const d3 = Math.floor(rng() * 10);
-  const tail3 = `${d1}${d2}${d3}`;
-  const mid = Math.floor(rng() * 90 + 10);
-  return {
-    full: `${prefix}${mid}${tail3}`,
-    tail3
-  };
-}
-
-export function createBatteryGame(rng = Math.random) {
-  const plate = generatePlate(rng);
+export function createActionGame() {
   return {
     status: 'idle', // 'idle' | 'playing' | 'won' | 'lost'
-    timeLeft: INITIAL_TIME_SEC,
-    elapsed: 0,
-    missionIndex: 0, // 0, 1, 2
-    completedMissions: 0,
-    activePopup: null,
-    popupsDodged: 0,
-    trapHits: 0,
-    lastTrapReason: null,
-    plate,
-    plateInput: '',
-    wrongExitCount: 0,
-    nextPopupIn: 7.5,
-    popupSeq: 0,
-    maxPopups: 3
+    energy: INITIAL_ENERGY,
+    survived: 0,
+    score: 0,
+    combo: 0,
+    maxCombo: 0,
+    smashed: 0,
+    hitsTaken: 0,
+    lastHitReason: null,
+    entities: [],
+    particles: [],
+    floats: [],
+    spawnTimer: 0.6,
+    nextId: 1,
+    batteryHurtFlash: 0,
+    batteryHappyFlash: 0,
+    shakeTimer: 0
   };
 }
 
-export function startGame(state) {
+export function startActionGame() {
   return {
-    ...state,
+    ...createActionGame(),
     status: 'playing'
   };
 }
 
-export function tickGame(state, dtSec, rng = Math.random) {
+export function spawnEntity(state, rng = Math.random) {
+  // 22% chance to spawn helpful fast-charge lightning if energy < 85
+  const wantAlly = state.energy < 85 && rng() < 0.24;
+  const pool = wantAlly
+    ? ENTITY_TYPES.filter(e => e.kind === 'ally')
+    : ENTITY_TYPES.filter(e => e.kind === 'enemy');
+  const tpl = pool[Math.floor(rng() * pool.length)];
+
+  const margin = 48;
+  const x = margin + rng() * (WORLD_W - margin * 2);
+  const y = -40;
+  // Aim gently toward the battery core with slight drift
+  const dx = BATTERY_X - x;
+  const dy = BATTERY_Y - y;
+  const dist = Math.hypot(dx, dy) || 1;
+  const speedScale = 1 + (state.survived / SURVIVE_GOAL_SEC) * 0.45;
+  const spd = tpl.speed * speedScale;
+
+  const entity = {
+    uid: state.nextId,
+    ...tpl,
+    x,
+    y,
+    vx: (dx / dist) * spd,
+    vy: (dy / dist) * spd,
+    rot: (rng() - 0.5) * 0.3,
+    vrot: (rng() - 0.5) * 1.6,
+    wobblePhase: rng() * Math.PI * 2
+  };
+
+  return {
+    ...state,
+    nextId: state.nextId + 1,
+    entities: [...state.entities, entity]
+  };
+}
+
+function makeBurst(x, y, color, count = 12, rng = Math.random) {
+  const out = [];
+  for (let i = 0; i < count; i++) {
+    const a = (Math.PI * 2 * i) / count + (rng() - 0.5) * 0.4;
+    const spd = 70 + rng() * 170;
+    out.push({
+      x,
+      y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      r: 3 + rng() * 4.5,
+      color,
+      life: 0.45 + rng() * 0.25,
+      maxLife: 0.7
+    });
+  }
+  return out;
+}
+
+export function hitAtPoint(state, px, py, rng = Math.random) {
   if (state.status !== 'playing') return state;
-  const nextTime = Math.max(0, +(state.timeLeft - dtSec).toFixed(2));
-  const nextElapsed = +(state.elapsed + dtSec).toFixed(2);
+  let hitIndex = -1;
+  for (let i = state.entities.length - 1; i >= 0; i--) {
+    const e = state.entities[i];
+    const dist = Math.hypot(e.x - px, e.y - py);
+    if (dist <= e.radius + 18) {
+      hitIndex = i;
+      break;
+    }
+  }
+  if (hitIndex === -1) return state;
 
-  if (nextTime <= 0) {
+  const target = state.entities[hitIndex];
+  const remaining = state.entities.filter((_, idx) => idx !== hitIndex);
+
+  if (target.kind === 'ally') {
+    // Tapping green/blue fast-charge instantly collects it!
+    const energy = Math.min(INITIAL_ENERGY, state.energy + target.heal);
     return {
       ...state,
-      timeLeft: 0,
-      elapsed: nextElapsed,
-      status: 'lost',
-      activePopup: null
+      energy,
+      score: state.score + target.score,
+      batteryHappyFlash: 0.45,
+      entities: remaining,
+      particles: [...state.particles, ...makeBurst(target.x, target.y, '#38bdf8', 14, rng)],
+      floats: [
+        ...state.floats,
+        { x: target.x, y: target.y, text: `⚡ +${target.heal}% 续命!`, color: '#38bdf8', life: 0.9 }
+      ]
     };
   }
 
-  let activePopup = state.activePopup;
-  let nextPopupIn = state.nextPopupIn - dtSec;
-  let popupSeq = state.popupSeq;
-
-  if (!activePopup && nextPopupIn <= 0 && popupSeq < (state.maxPopups ?? 3)) {
-    const template = POPUP_TYPES[popupSeq % POPUP_TYPES.length];
-    const corner = Math.floor(rng() * 4); // 0: TL, 1: TR, 2: BL, 3: BR
-    activePopup = { ...template, corner };
-    popupSeq += 1;
-    nextPopupIn = 11.5 + rng() * 3.0;
-  }
+  // Smashed an enemy popup!
+  const combo = state.combo + 1;
+  const maxCombo = Math.max(state.maxCombo, combo);
+  const pts = target.score + Math.min(combo, 10) * 20;
+  const energy = Math.min(INITIAL_ENERGY, state.energy + 2.5);
 
   return {
     ...state,
-    timeLeft: nextTime,
-    elapsed: nextElapsed,
-    activePopup,
-    nextPopupIn,
-    popupSeq
+    energy,
+    score: state.score + pts,
+    combo,
+    maxCombo,
+    smashed: state.smashed + 1,
+    entities: remaining,
+    particles: [...state.particles, ...makeBurst(target.x, target.y, target.color, 14, rng)],
+    floats: [
+      ...state.floats,
+      {
+        x: target.x,
+        y: target.y,
+        text: combo >= 3 ? `💥 x${combo} 碎!` : `💥 拍碎!`,
+        color: '#ffe600',
+        life: 0.85
+      }
+    ]
   };
 }
 
-export function resolvePopup(state, choice) {
-  if (state.status !== 'playing' || !state.activePopup) return state;
-  const popup = state.activePopup;
-  if (choice === 'safe') {
-    const timeLeft = Math.min(INITIAL_TIME_SEC, +(state.timeLeft + popup.safeBonusSec).toFixed(2));
-    return {
-      ...state,
-      timeLeft,
-      activePopup: null,
-      popupsDodged: state.popupsDodged + 1
-    };
+export function stepActionGame(state, dt, rng = Math.random) {
+  if (state.status !== 'playing') return state;
+
+  const survived = +(state.survived + dt).toFixed(3);
+  // Passive slow drain (~2.2 energy/sec)
+  let energy = Math.max(0, state.energy - dt * 2.1);
+  let combo = state.combo;
+  let hitsTaken = state.hitsTaken;
+  let lastHitReason = state.lastHitReason;
+  let batteryHurtFlash = Math.max(0, state.batteryHurtFlash - dt);
+  let batteryHappyFlash = Math.max(0, state.batteryHappyFlash - dt);
+  let shakeTimer = Math.max(0, state.shakeTimer - dt);
+
+  let particles = state.particles
+    .map(p => ({
+      ...p,
+      x: p.x + p.vx * dt,
+      y: p.y + p.vy * dt,
+      vy: p.vy + 240 * dt,
+      life: p.life - dt
+    }))
+    .filter(p => p.life > 0);
+
+  let floats = state.floats
+    .map(f => ({ ...f, y: f.y - 42 * dt, life: f.life - dt }))
+    .filter(f => f.life > 0);
+
+  const nextEntities = [];
+  for (const e of state.entities) {
+    const wobble = Math.sin(survived * 4 + e.wobblePhase) * 24 * dt;
+    const nx = e.x + e.vx * dt + wobble;
+    const ny = e.y + e.vy * dt;
+    const distToBattery = Math.hypot(nx - BATTERY_X, ny - BATTERY_Y);
+
+    if (distToBattery <= BATTERY_R + e.radius - 6) {
+      if (e.kind === 'ally') {
+        energy = Math.min(INITIAL_ENERGY, energy + e.heal);
+        batteryHappyFlash = 0.45;
+        particles = [...particles, ...makeBurst(BATTERY_X, BATTERY_Y, '#38bdf8', 12, rng)];
+        floats = [...floats, { x: BATTERY_X, y: BATTERY_Y - 50, text: `⚡ +${e.heal}%`, color: '#38bdf8', life: 0.9 }];
+      } else {
+        energy = Math.max(0, energy - e.damage);
+        combo = 0;
+        hitsTaken += 1;
+        lastHitReason = e.deathReason;
+        batteryHurtFlash = 0.45;
+        shakeTimer = 0.25;
+        particles = [...particles, ...makeBurst(BATTERY_X, BATTERY_Y, '#ff3b30', 16, rng)];
+        floats = [...floats, { x: BATTERY_X, y: BATTERY_Y - 50, text: `-${e.damage}% 痛!`, color: '#ff5c52', life: 0.95 }];
+      }
+      continue;
+    }
+
+    if (ny > WORLD_H + 60) continue;
+    nextEntities.push({ ...e, x: nx, y: ny, rot: e.rot + e.vrot * dt });
   }
-  // choice === 'trap'
-  const timeLeft = Math.max(0, +(state.timeLeft - popup.trapPenaltySec).toFixed(2));
-  const lost = timeLeft <= 0;
-  return {
+
+  let nextState = {
     ...state,
-    timeLeft,
-    activePopup: null,
-    trapHits: state.trapHits + 1,
-    lastTrapReason: popup.deathReason,
-    status: lost ? 'lost' : 'playing'
+    survived,
+    energy: +energy.toFixed(2),
+    combo,
+    hitsTaken,
+    lastHitReason,
+    entities: nextEntities,
+    particles,
+    floats,
+    batteryHurtFlash,
+    batteryHappyFlash,
+    shakeTimer
   };
+
+  if (nextState.energy <= 0) {
+    return { ...nextState, energy: 0, status: 'lost' };
+  }
+  if (nextState.survived >= SURVIVE_GOAL_SEC) {
+    return { ...nextState, survived: SURVIVE_GOAL_SEC, status: 'won' };
+  }
+
+  // Spawn pacing: starts at ~1.15s, ramps to ~0.72s near finale
+  const spawnTimer = nextState.spawnTimer - dt;
+  if (spawnTimer <= 0) {
+    nextState = spawnEntity(nextState, rng);
+    const interval = Math.max(0.68, 1.18 - (nextState.survived / SURVIVE_GOAL_SEC) * 0.45);
+    nextState = { ...nextState, spawnTimer: interval };
+  } else {
+    nextState = { ...nextState, spawnTimer };
+  }
+
+  return nextState;
 }
 
-export function completeMetroMission(state) {
-  if (state.status !== 'playing' || state.missionIndex !== 0 || state.activePopup) return state;
-  return {
-    ...state,
-    missionIndex: 1,
-    completedMissions: 1,
-    timeLeft: Math.min(INITIAL_TIME_SEC, +(state.timeLeft + MISSIONS[0].rewardSec).toFixed(2))
-  };
-}
-
-export function chooseRideExit(state, exitLabel) {
-  if (state.status !== 'playing' || state.missionIndex !== 1 || state.activePopup) return state;
-  if (exitLabel === MISSIONS[1].correctExit) {
-    return {
-      ...state,
-      missionIndex: 2,
-      completedMissions: 2,
-      timeLeft: Math.min(INITIAL_TIME_SEC, +(state.timeLeft + MISSIONS[1].rewardSec).toFixed(2))
-    };
-  }
-  const timeLeft = Math.max(0, +(state.timeLeft - 4.0).toFixed(2));
-  return {
-    ...state,
-    timeLeft,
-    wrongExitCount: state.wrongExitCount + 1,
-    lastTrapReason: '走错地铁出口绕路耗光了电',
-    status: timeLeft <= 0 ? 'lost' : 'playing'
-  };
-}
-
-export function inputPlateDigit(state, digit) {
-  if (state.status !== 'playing' || state.missionIndex !== 2 || state.activePopup) return state;
-  if (digit === 'BACK') {
-    return { ...state, plateInput: state.plateInput.slice(0, -1) };
-  }
-  if (state.plateInput.length >= 3) return state;
-  const nextInput = state.plateInput + String(digit);
-  if (nextInput.length < 3) {
-    return { ...state, plateInput: nextInput };
-  }
-  if (nextInput === state.plate.tail3) {
-    return {
-      ...state,
-      plateInput: nextInput,
-      completedMissions: 3,
-      status: 'won'
-    };
-  }
-  const timeLeft = Math.max(0, +(state.timeLeft - 3.5).toFixed(2));
-  return {
-    ...state,
-    plateInput: '',
-    timeLeft,
-    lastTrapReason: '车牌输错两次，手机当场黑屏',
-    status: timeLeft <= 0 ? 'lost' : 'playing'
-  };
-}
-
-export function evaluateBatteryResult(state) {
+export function evaluateActionResult(state) {
   if (state.status === 'won') {
-    if (state.trapHits === 0 && state.timeLeft >= 18) {
+    if (state.hitsTaken === 0) {
       return {
-        rank: '1% 电量战神',
-        badge: 'S 级逃生',
-        summary: `还剩 ${state.timeLeft.toFixed(1)} 秒丝滑上车，一个广告没点错！`
-      };
-    }
-    if (state.timeLeft <= 6) {
-      return {
-        rank: '极限压哨人',
-        badge: 'A+ 惊险',
-        summary: `只剩 ${state.timeLeft.toFixed(1)} 秒踩线关车门，差一眨眼就失联。`
+        rank: '1% 电量战神 · 无伤通关',
+        badge: 'S 级',
+        summary: `30 秒拍碎 ${state.smashed} 个流氓弹窗，最高 ${state.maxCombo} 连击，丝滑插上充电线！`
       };
     }
     return {
-      rank: '反广告老手',
-      badge: 'A 级逃生',
-      summary: `躲掉 ${state.popupsDodged} 个流氓弹窗，顺利坐上网约车。`
+      rank: '极限保电大师',
+      badge: 'A 级',
+      summary: `扛住 ${state.smashed} 波弹窗轰炸，在彻底黑屏前把充电线插上了！`
     };
   }
   return {
-    rank: '深夜失联人',
+    rank: '深夜黑屏失联人',
     badge: '已关机',
-    summary: state.lastTrapReason || '在地铁口看着 1% 彻底黑屏，只能找便利店借充电宝。'
+    summary: state.lastHitReason || `坚持了 ${state.survived.toFixed(1)} 秒，还是没撑到插上充电线。`
   };
 }
