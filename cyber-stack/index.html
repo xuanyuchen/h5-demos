@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>摸鱼叠高塔 · 赛博像素版</title>
+  <title>摸鱼叠高塔 · 百层赛博像素版</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🌆</text></svg>" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -15,11 +15,10 @@
     .shell { width: 100%; height: 100dvh; display: flex; align-items: center; justify-content: center; }
     .frame {
       position: relative; height: 100dvh; width: min(100vw, calc(100dvh * 9 / 16));
-      overflow: hidden; box-shadow: 0 0 40px rgba(0, 245, 255, 0.25);
+      overflow: hidden; box-shadow: 0 0 40px rgba(0, 245, 255, 0.28);
     }
     canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 
-    /* Bottom Cyber Power-up Bar */
     .item-bar {
       position: absolute; left: 16px; right: 16px;
       bottom: calc(14px + env(safe-area-inset-bottom));
@@ -27,7 +26,7 @@
     }
     .mag-btn {
       width: 100%; border: 2px solid #00f5ff; border-radius: 14px;
-      background: rgba(9, 18, 36, 0.9); color: #fff;
+      background: rgba(9, 18, 36, 0.92); color: #fff;
       padding: 9px 14px; cursor: pointer;
       display: flex; align-items: center; justify-content: space-between;
       box-shadow: 0 0 20px rgba(0, 245, 255, 0.35);
@@ -35,8 +34,8 @@
     }
     .mag-btn:active { transform: scale(0.97); }
     .mag-btn.active {
-      background: linear-gradient(135deg, rgba(0,245,255,0.28), rgba(255,43,214,0.28));
-      border-color: #ffe600; box-shadow: 0 0 24px rgba(0,245,255,0.7);
+      background: linear-gradient(135deg, rgba(0,245,255,0.3), rgba(255,43,214,0.3));
+      border-color: #ffe600; box-shadow: 0 0 24px rgba(0,245,255,0.75);
     }
     .mag-btn.empty { opacity: 0.45; border-color: rgba(255,255,255,0.2); box-shadow: none; }
     .mag-left { text-align: left; }
@@ -50,45 +49,54 @@
     .overlay {
       position: absolute; inset: 0; z-index: 25;
       background: rgba(7, 9, 20, 0.8); backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center; padding: 18px;
+      display: flex; align-items: center; justify-content: center; padding: 16px;
     }
     .overlay.hidden { display: none; }
     .card {
-      width: 100%; background: #11162b; border: 2px solid #00f5ff;
-      border-radius: 18px; padding: 20px 16px; text-align: center;
-      box-shadow: 0 0 36px rgba(0, 245, 255, 0.3);
+      width: 100%; background: rgba(15, 20, 40, 0.96); border: 2px solid #00f5ff;
+      border-radius: 18px; padding: 18px 15px; text-align: center;
+      box-shadow: 0 0 36px rgba(0, 245, 255, 0.32);
     }
     .badge {
       display: inline-block; padding: 4px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 800; margin-bottom: 8px;
+      font-size: 12px; font-weight: 800; margin-bottom: 6px;
       background: rgba(255, 43, 214, 0.22); color: #ff6be6;
     }
-    .card h1 { margin: 0 0 8px; font-size: 23px; color: #00f5ff; }
-    .card p { margin: 0 0 12px; font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .card h1 { margin: 0 0 6px; font-size: 23px; color: #00f5ff; }
+    .card p { margin: 0 0 11px; font-size: 13px; color: #cbd5e1; line-height: 1.5; }
+    .near-miss {
+      background: rgba(255, 230, 0, 0.14); border: 1.5px solid rgba(255, 230, 0, 0.55);
+      color: #ffe600; font-size: 13.5px; font-weight: 900; border-radius: 10px;
+      padding: 8px 10px; margin-bottom: 11px;
+    }
+    .career-box {
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(0,245,255,0.28);
+      border-radius: 11px; padding: 9px 11px; margin-bottom: 12px; text-align: left;
+    }
+    .career-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #00f5ff; }
+    .career-bar { height: 8px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin: 6px 0 4px; }
+    .career-fill { height: 100%; background: linear-gradient(90deg, #00f5ff, #ff2bd6); }
+    .career-sub { font-size: 11px; color: #94a3b8; }
     .sprites-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 11px;
     }
     .sp-cell {
       background: rgba(255,255,255,0.06); border: 1px solid rgba(0,245,255,0.22);
-      border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      border-radius: 10px; padding: 5px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
-    .sp-cell img { width: 46px; height: 42px; object-fit: contain; image-rendering: pixelated; }
-    .sp-cell span { font-size: 10.5px; color: #cbd5e1; font-weight: 700; }
-    .tip-box {
-      background: rgba(0,245,255,0.1); border: 1.5px solid rgba(0,245,255,0.4);
-      border-radius: 11px; padding: 9px 10px; margin-bottom: 14px;
-      font-size: 12.5px; color: #e2e8f0; line-height: 1.45; text-align: left;
-    }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
-    .stat { background: rgba(255,255,255,0.07); border-radius: 10px; padding: 10px 4px; }
+    .sp-cell.locked { opacity: 0.4; filter: grayscale(1); }
+    .sp-cell img { width: 44px; height: 38px; object-fit: contain; image-rendering: pixelated; }
+    .sp-cell span { font-size: 10px; color: #cbd5e1; font-weight: 700; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat { background: rgba(255,255,255,0.07); border-radius: 10px; padding: 9px 4px; }
     .stat b { display: block; font-size: 20px; color: #00f5ff; }
     .stat span { font-size: 11px; color: #94a3b8; }
     .btn {
-      width: 100%; border: none; border-radius: 12px; padding: 14px;
+      width: 100%; border: none; border-radius: 12px; padding: 13px;
       font-size: 16px; font-weight: 900; cursor: pointer;
       background: linear-gradient(135deg, #00f5ff, #ff2bd6); color: #070914;
     }
-    .back-link { display: block; margin-top: 10px; color: #94a3b8; font-size: 12px; text-decoration: none; }
+    .back-link { display: block; margin-top: 9px; color: #94a3b8; font-size: 12px; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -100,7 +108,7 @@
         <button class="mag-btn" id="magBtn">
           <div class="mag-left">
             <div class="mag-title" id="magTitle">🧲 磁吸防抖支架</div>
-            <div class="mag-sub" id="magSub">开启后下 3 个放歪也能自动吸稳</div>
+            <div class="mag-sub" id="magSub">开启后下 3 个放歪/打滑也能自动吸稳</div>
           </div>
           <span class="mag-count" id="magCount">×1</span>
         </button>
@@ -117,14 +125,31 @@
       WORLD_W,
       WORLD_H,
       DESK_Y,
+      BLOCK_TYPES,
       getHeightStage,
+      getCareerRank,
+      buildNearMissHint,
       createStackGame,
       startStackGame,
       activateMagnet,
       dropCurrentBlock,
-      stepStackGame,
-      evaluateStackResult
+      stepStackGame
     } from './engine.js';
+
+    const STORAGE_KEY = 'cyber_stack_meta_v4';
+    function loadMeta() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return { bestFloors: 0, bestScore: 0, totalFloors: 0, unlockedKinds: ['box', 'keyboard', 'crt', 'cat'] };
+    }
+    function saveMeta(m) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(m)); } catch {}
+    }
+
+    let meta = loadMeta();
+    let prevBestBeforeRun = meta.bestFloors;
 
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
@@ -136,6 +161,9 @@
     const magSub = document.getElementById('magSub');
     const magCount = document.getElementById('magCount');
 
+    const imgBg = new Image();
+    imgBg.src = './assets/bg.jpg';
+
     const sprites = {};
     for (const k of ['box', 'keyboard', 'crt', 'cat', 'wide_monitor', 'tall_pc']) {
       const img = new Image();
@@ -143,29 +171,14 @@
       sprites[k] = img;
     }
 
-    const buildings = [
-      { x: 10, w: 96, h: 520, c: '#111936', neon: '#00f5ff' },
-      { x: 116, w: 84, h: 660, c: '#161f42', neon: '#ff2bd6' },
-      { x: 212, w: 112, h: 480, c: '#0f1630', neon: '#ffe600' },
-      { x: 334, w: 90, h: 720, c: '#141c3c', neon: '#00f5ff' },
-      { x: 434, w: 106, h: 560, c: '#111834', neon: '#ff2bd6' },
-      { x: 550, w: 82, h: 680, c: '#172045', neon: '#00f5ff' },
-      { x: 640, w: 80, h: 500, c: '#10162f', neon: '#ff9f0a' }
-    ];
-    const rains = Array.from({ length: 44 }, (_, i) => ({
+    const rains = Array.from({ length: 42 }, (_, i) => ({
       x: (i * 37) % WORLD_W, y: (i * 71) % WORLD_H,
-      len: 18 + (i % 4) * 8, spd: 420 + (i % 5) * 90
+      len: 20 + (i % 4) * 8, spd: 460 + (i % 5) * 90
     }));
-    const stars = Array.from({ length: 55 }, (_, i) => ({
-      x: (i * 131) % WORLD_W, y: (i * 89) % (WORLD_H * 0.78),
+    const stars = Array.from({ length: 70 }, (_, i) => ({
+      x: (i * 131) % WORLD_W, y: (i * 89) % (WORLD_H * 0.85),
       sz: (i % 3 === 0) ? 5 : 3, phase: i * 0.7
     }));
-    const cars = [
-      { x: 100, y: 540, vx: 130, c: '#00f5ff' },
-      { x: 600, y: 420, vx: -165, c: '#ff2bd6' },
-      { x: 280, y: 310, vx: 115, c: '#ffe600' },
-      { x: 460, y: 240, vx: -190, c: '#30d158' }
-    ];
 
     let state = createStackGame();
     let lastTs = 0;
@@ -201,17 +214,17 @@
       if (state.magnetActiveLeft > 0) {
         magBtn.className = 'mag-btn active';
         magTitle.textContent = `🧲 磁吸防抖生效中！`;
-        magSub.textContent = `接下来 ${state.magnetActiveLeft} 个放歪也能自动吸稳`;
+        magSub.textContent = `接下来 ${state.magnetActiveLeft} 块放歪/打滑/刮风都吸稳`;
         magCount.textContent = `剩 ${state.magnetActiveLeft} 次`;
       } else if (state.magnetItems > 0) {
         magBtn.className = 'mag-btn';
         magTitle.textContent = '🧲 磁吸防抖支架（点击开启）';
-        magSub.textContent = '后 3 个没放平衡也能自动吸回居中';
+        magSub.textContent = '后 3 块自动磁吸居中，专治带鱼屏打滑';
         magCount.textContent = `×${state.magnetItems}`;
       } else {
         magBtn.className = 'mag-btn empty';
         magTitle.textContent = '🧲 磁吸防抖支架（暂无）';
-        magSub.textContent = '3连PERFECT 或每过 5 层自动赠送';
+        magSub.textContent = '3 连 PERFECT 或突破空域里程碑赠送';
         magCount.textContent = '0';
       }
     }
@@ -219,129 +232,93 @@
     function drawBackground(dt, now) {
       const { stage } = getHeightStage(state.floors);
 
-      // Evolving Sky Gradient by Milestone Stage (0 -> 5 -> 10 -> 15 -> 20)!
+      // Upper cosmic sky gradient (visible once camera climbs above office ceiling!)
       const g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-      if (stage >= 4) {
-        // 20+ Floors: Deep Cyber Space Nebula!
-        g.addColorStop(0, '#04020d');
-        g.addColorStop(0.45, '#190838');
-        g.addColorStop(0.85, '#091f3e');
-        g.addColorStop(1, '#040914');
-      } else if (stage === 3) {
-        // 15+ Floors: Stratosphere Cyber Aurora!
-        g.addColorStop(0, '#05081a');
-        g.addColorStop(0.5, '#161142');
-        g.addColorStop(1, '#102d4a');
-      } else if (stage === 2) {
-        // 10+ Floors: Above Neon Clouds + Giant Cyber Moon!
-        g.addColorStop(0, '#0a0922');
-        g.addColorStop(0.55, '#251447');
-        g.addColorStop(1, '#18244a');
-      } else if (stage === 1) {
-        // 5+ Floors: High-Altitude Neon City!
-        g.addColorStop(0, '#080c1f');
-        g.addColorStop(0.55, '#171c45');
-        g.addColorStop(1, '#261442');
+      if (stage >= 8) {
+        g.addColorStop(0, '#04010d'); g.addColorStop(0.5, '#240747'); g.addColorStop(1, '#081b38');
+      } else if (stage >= 5) {
+        g.addColorStop(0, '#030512'); g.addColorStop(0.5, '#0e173d'); g.addColorStop(1, '#1c103b');
+      } else if (stage >= 2) {
+        g.addColorStop(0, '#07081c'); g.addColorStop(0.55, '#201242'); g.addColorStop(1, '#121c3a');
       } else {
-        g.addColorStop(0, '#070914');
-        g.addColorStop(0.55, '#121833');
-        g.addColorStop(1, '#1d1438');
+        g.addColorStop(0, '#070914'); g.addColorStop(0.55, '#121833'); g.addColorStop(1, '#181430');
       }
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-      // Stage 2+ (10F): Giant Pixel Neon Moon
-      if (stage >= 2 && stage < 4) {
+      // Draw ultra-detailed 16-bit AI pixel office bg.jpg anchored to world desk (scrolls down as tower climbs!)
+      if (imgBg.complete && imgBg.naturalWidth > 0) {
+        const bgDrawY = -state.cameraY * 0.72;
+        if (bgDrawY < WORLD_H + 80) {
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(imgBg, 0, bgDrawY, WORLD_W, WORLD_H);
+          ctx.imageSmoothingEnabled = false;
+        }
+      }
+
+      // Stage 2+ (11F): Giant Synthwave Neon Moon
+      if (stage >= 2 && stage < 6) {
         ctx.save();
         ctx.fillStyle = 'rgba(255, 43, 214, 0.16)';
-        ctx.beginPath(); ctx.arc(540, 290, 122, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(550, 270, 126, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#ff6be6';
-        ctx.beginPath(); ctx.arc(540, 290, 86, 0, Math.PI * 2); ctx.fill();
-        // Synthwave pixel scanlines across moon
-        ctx.fillStyle = '#1d113b';
-        for (let y = 260; y < 375; y += 16) ctx.fillRect(450, y, 180, 5);
+        ctx.beginPath(); ctx.arc(550, 270, 86, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#1b1038';
+        for (let y = 240; y < 358; y += 16) ctx.fillRect(460, y, 180, 5);
         ctx.restore();
       }
 
-      // Stage 3+ (15F): Twinkling Stars + Shooting Meteors!
-      if (stage >= 3) {
+      // Stage 4+ (26F): Twinkling Stars + Shooting Meteors!
+      if (stage >= 4) {
         for (const s of stars) {
-          const a = 0.4 + Math.sin(now / 260 + s.phase) * 0.4;
-          ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+          const a = 0.35 + Math.sin(now / 240 + s.phase) * 0.45;
+          ctx.fillStyle = `rgba(255,255,255,${a})`;
           ctx.fillRect(s.x, s.y, s.sz, s.sz);
         }
-        ctx.strokeStyle = stage >= 4 ? '#ffe600' : '#00f5ff';
+        ctx.strokeStyle = stage >= 8 ? '#ffe600' : '#00f5ff';
         ctx.lineWidth = 4;
-        for (let i = 0; i < (stage >= 4 ? 5 : 3); i++) {
-          const sx = ((now * 0.42 + i * 210) % (WORLD_W + 220)) - 100;
+        for (let i = 0; i < (stage >= 7 ? 5 : 3); i++) {
+          const sx = ((now * 0.44 + i * 210) % (WORLD_W + 220)) - 100;
           const sy = 150 + ((i * 117) % 360);
           ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 64, sy + 28); ctx.stroke();
         }
       }
 
-      // Stage 4 (20F): Floating Pixel Cyber Orbital Space Station + Planet Ring!
-      if (stage >= 4) {
+      // Stage 5+ (35F): Floating Cyber Orbital Space Station!
+      if (stage >= 5) {
+        const sy = 260 + Math.sin(now / 520) * 14;
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(470, sy, 140, 24);
+        ctx.fillStyle = '#00f5ff'; ctx.fillRect(430, sy - 22, 34, 70); ctx.fillRect(616, sy - 22, 34, 70);
+        ctx.fillStyle = '#ff2bd6'; ctx.fillRect(528, sy + 5, 24, 14);
+      }
+
+      // Stage 6+ (45F): Cyber Saturn Rings!
+      if (stage >= 6) {
         ctx.save();
-        // Glowing ringed cyber planet
         ctx.fillStyle = '#2563eb';
-        ctx.beginPath(); ctx.arc(170, 320, 62, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#00f5ff';
+        ctx.beginPath(); ctx.arc(165, 310, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f59e0b';
         ctx.lineWidth = 8;
-        ctx.beginPath(); ctx.ellipse(170, 320, 118, 26, -0.25, 0, Math.PI * 2); ctx.stroke();
-        // Floating orbital station right side
-        const sy = 270 + Math.sin(now / 500) * 12;
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(470, sy, 140, 26);
-        ctx.fillStyle = '#00f5ff';
-        ctx.fillRect(430, sy - 24, 34, 74);
-        ctx.fillRect(616, sy - 24, 34, 74);
-        ctx.fillStyle = '#ff2bd6';
-        ctx.fillRect(528, sy + 6, 24, 14);
+        ctx.beginPath(); ctx.ellipse(165, 310, 122, 26, -0.24, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
 
-      // Parallax pixel skyline (recedes far below as you climb past 10F!)
-      const paraY = -state.cameraY * 0.3;
+      // Stage 8+ (68F): Rotating Quantum Wormhole Rings!
+      if (stage >= 8) {
+        ctx.save();
+        ctx.translate(WORLD_W / 2, 420);
+        ctx.rotate(now / 1200);
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.25)';
+        ctx.lineWidth = 5;
+        ctx.setLineDash([24, 18]);
+        ctx.beginPath(); ctx.arc(0, 0, 210, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 43, 214, 0.25)';
+        ctx.beginPath(); ctx.arc(0, 0, 150, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
+
+      // Animated neon rain streaks below stratosphere (stage < 4)
       if (stage < 4) {
-        for (const b of buildings) {
-          const by = WORLD_H - b.h + paraY;
-          ctx.fillStyle = b.c;
-          ctx.fillRect(b.x, by, b.w, b.h + 500);
-          ctx.fillStyle = stage >= 1 && Math.floor(now / 180) % 2 === 0 ? '#ffe600' : b.neon;
-          ctx.fillRect(b.x, by, b.w, 6);
-          for (let wy = by + 24; wy < WORLD_H + 100; wy += 32) {
-            for (let wx = b.x + 12; wx < b.x + b.w - 16; wx += 22) {
-              if (((wx + wy) % (stage >= 1 ? 3 : 5)) !== 0) {
-                ctx.fillStyle = ((wx * wy) % 7 === 0) ? b.neon : 'rgba(148, 163, 184, 0.28)';
-                ctx.fillRect(wx, wy, 10, 14);
-              }
-            }
-          }
-        }
-      }
-
-      // Stage 2 (10F): Glowing cyber cloud bank
-      if (stage === 2) {
-        ctx.fillStyle = 'rgba(0, 245, 255, 0.12)';
-        for (let cx = -40; cx < WORLD_W + 80; cx += 130) {
-          ctx.fillRect(cx + Math.sin(now / 1200 + cx) * 12, 860, 160, 42);
-        }
-      }
-
-      // Flying neon cyber cars (faster from stage 1+)
-      const carMult = stage >= 1 ? 1.55 : 1.0;
-      for (const c of cars) {
-        c.x += c.vx * dt * carMult;
-        if (c.x > WORLD_W + 40) c.x = -40;
-        if (c.x < -40) c.x = WORLD_W + 40;
-        ctx.fillStyle = c.c;
-        ctx.fillRect(c.x, c.y + paraY * 0.45, 24, 6);
-        ctx.fillStyle = '#fff';
-        ctx.fillRect(c.x + (c.vx > 0 ? 20 : 0), c.y + paraY * 0.45, 4, 6);
-      }
-
-      // Rain below stratosphere (stage < 3)
-      if (stage < 3) {
         ctx.strokeStyle = 'rgba(0, 245, 255, 0.22)';
         ctx.lineWidth = 2;
         for (const r of rains) {
@@ -349,19 +326,18 @@
           ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 4, r.y + r.len); ctx.stroke();
         }
       }
-    }
 
-    function drawDesk() {
-      ctx.fillStyle = '#181e36';
-      ctx.fillRect(0, DESK_Y, WORLD_W, 240);
-      const lg = ctx.createLinearGradient(0, DESK_Y, WORLD_W, DESK_Y);
-      lg.addColorStop(0, '#00f5ff');
-      lg.addColorStop(0.5, '#ff2bd6');
-      lg.addColorStop(1, '#00f5ff');
-      ctx.fillStyle = lg;
-      ctx.fillRect(0, DESK_Y, WORLD_W, 10);
-      ctx.fillStyle = 'rgba(0, 245, 255, 0.22)';
-      ctx.fillRect(0, DESK_Y + 10, WORLD_W, 14);
+      // Animated high-altitude side wind streaks when active block has wind!
+      if (state.currentBlock && state.currentBlock.windDir !== 0) {
+        const dir = state.currentBlock.windDir;
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+        ctx.lineWidth = 4;
+        for (let i = 0; i < 8; i++) {
+          const wx = ((now * 0.85 * dir + i * 190) % (WORLD_W + 200) + WORLD_W + 200) % (WORLD_W + 200) - 100;
+          const wy = 240 + i * 95;
+          ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + dir * 95, wy); ctx.stroke();
+        }
+      }
     }
 
     function drawBlock(b, rot = 0) {
@@ -378,7 +354,6 @@
     function drawHud(now) {
       const stageInfo = getHeightStage(state.floors);
 
-      // Magnet active cyan border glow
       if (state.magnetActiveLeft > 0) {
         const a = 0.45 + Math.sin(now / 90) * 0.25;
         ctx.strokeStyle = `rgba(0, 245, 255, ${a})`;
@@ -387,52 +362,71 @@
       }
 
       ctx.fillStyle = 'rgba(10, 14, 30, 0.86)';
-      ctx.fillRect(24, 24, WORLD_W - 48, 96);
-      ctx.strokeStyle = state.floors >= 15 ? '#ffe600' : state.floors >= 5 ? '#ff2bd6' : '#00f5ff';
+      ctx.fillRect(24, 24, WORLD_W - 48, 98);
+      ctx.strokeStyle = state.floors >= 18 ? '#ffe600' : state.floors >= 5 ? '#ff2bd6' : '#00f5ff';
       ctx.lineWidth = 3;
-      ctx.strokeRect(24, 24, WORLD_W - 48, 96);
+      ctx.strokeRect(24, 24, WORLD_W - 48, 98);
 
       ctx.fillStyle = '#00f5ff';
-      ctx.font = '900 36px monospace';
+      ctx.font = '900 34px monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(`${state.floors} 层`, 48, 74);
+      ctx.fillText(`${state.floors} / 100层`, 44, 72);
       ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText(stageInfo.name, 48, 104);
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(`${stageInfo.name} · 下阶 ${stageInfo.nextFloor}层`, 44, 102);
 
       if (state.combo >= 2) {
         ctx.fillStyle = '#ff6be6';
-        ctx.font = '900 24px sans-serif';
+        ctx.font = '900 22px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`⚡ 连击 ×${state.combo}`, WORLD_W / 2, 78);
+        ctx.fillText(`⚡ 连击 ×${state.combo}`, WORLD_W * 0.54, 74);
       }
 
       ctx.fillStyle = '#ffe600';
-      ctx.font = '900 34px monospace';
+      ctx.font = '900 32px monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(`${state.score}`, WORLD_W - 48, 74);
+      ctx.fillText(`${state.score}`, WORLD_W - 44, 72);
       ctx.fillStyle = '#94a3b8';
-      ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('摸鱼得分', WORLD_W - 48, 104);
+      ctx.font = 'bold 15px sans-serif';
+      ctx.fillText(`最高 ${Math.max(meta.bestFloors, state.floors)} 层`, WORLD_W - 44, 102);
 
-      // Milestone Celebration Banner (5F / 10F / 15F / 20F)!
+      // Clear fair telegraph banner for special tricky items / wind!
+      if (state.currentBlock && !state.currentBlock.dropping && !state.milestoneBanner) {
+        const cb = state.currentBlock;
+        let warn = '';
+        let bg = 'rgba(220, 38, 38, 0.88)';
+        if (cb.slippery) warn = '🖥️ 49寸带鱼屏 · 表面光滑偏了会滑！';
+        else if (cb.diff === 'tall') warn = '⚡ 立式水冷主机 · 窄高难叠 ×2分！';
+        else if (cb.windDir !== 0) { warn = cb.windDir > 0 ? '🌬️ 高空向右侧风 → 提前量向左！' : '🌬️ ← 高空向左测风 提前量向右！'; bg = 'rgba(2, 132, 199, 0.9)'; }
+        else if (cb.variableSpeed) { warn = '⚡ 变速霓虹爪 · 注意摆动节奏！'; bg = 'rgba(147, 51, 234, 0.9)'; }
+        else if (cb.lowGravity) { warn = '🪐 低重力浮空块 · 下落变慢！'; bg = 'rgba(14, 116, 144, 0.9)'; }
+        if (warn) {
+          ctx.fillStyle = bg;
+          ctx.fillRect(WORLD_W / 2 - 215, 136, 430, 40);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = '900 19px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(warn, WORLD_W / 2, 163);
+        }
+      }
+
+      // Milestone Banner (5 / 11 / 18 / 26 / 35 / 45 / 56 / 68 / 82 / 100F)
       if (state.milestoneBanner) {
         const b = state.milestoneBanner;
-        const alpha = Math.min(1, b.life * 1.4);
         ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = 'rgba(12, 16, 36, 0.94)';
-        ctx.fillRect(40, 140, WORLD_W - 80, 96);
+        ctx.globalAlpha = Math.min(1, b.life * 1.4);
+        ctx.fillStyle = 'rgba(12, 16, 36, 0.95)';
+        ctx.fillRect(36, 136, WORLD_W - 72, 96);
         ctx.strokeStyle = b.color;
         ctx.lineWidth = 4;
-        ctx.strokeRect(40, 140, WORLD_W - 80, 96);
+        ctx.strokeRect(36, 136, WORLD_W - 72, 96);
         ctx.fillStyle = b.color;
-        ctx.font = '900 28px sans-serif';
+        ctx.font = '900 26px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(b.title, WORLD_W / 2, 184);
+        ctx.fillText(b.title, WORLD_W / 2, 180);
         ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 18px sans-serif';
-        ctx.fillText(b.sub, WORLD_W / 2, 218);
+        ctx.font = 'bold 17px sans-serif';
+        ctx.fillText(b.sub, WORLD_W / 2, 214);
         ctx.restore();
       }
     }
@@ -446,46 +440,56 @@
       overlay.classList.remove('hidden');
       updateMagnetButton();
 
+      const rank = getCareerRank(meta.totalFloors);
+
       if (state.status === 'idle') {
         card.innerHTML = `
-          <div class="badge">16-bit 深夜赛博像素</div>
+          <div class="badge">100 层赛博飞升 · 10 大空域</div>
           <h1>摸鱼叠高塔</h1>
-          <p>随机掉落 6 种赛博工位物件，冲破 <b>5 / 10 / 15 / 20 层</b> 解锁霓虹云海与太空站！</p>
+          <p>前 4 层热身建信心；冲上 <b>5 / 11 / 18 / 26...100 层</b> 逐步解锁打滑带鱼屏、水冷塔、侧风与太空站！</p>
+          <div class="career-box">
+            <div class="career-top"><span>${rank.title}</span><span>历史最高 ${meta.bestFloors} 层</span></div>
+            <div class="career-bar"><div class="career-fill" style="width:${rank.pct}%"></div></div>
+            <div class="career-sub">${rank.nextTitle ? `再累计叠 ${rank.neededForNext} 层晋升【${rank.nextTitle}】` : '已达满级太空摸鱼CEO！'}</div>
+          </div>
           <div class="sprites-grid">
-            <div class="sp-cell"><img src="./assets/box.png" /><span>快递箱</span></div>
-            <div class="sp-cell"><img src="./assets/keyboard.png" /><span>RGB键盘</span></div>
-            <div class="sp-cell"><img src="./assets/crt.png" /><span>CRT屏</span></div>
-            <div class="sp-cell"><img src="./assets/cat.png" /><span>墨镜黑猫</span></div>
-            <div class="sp-cell" style="border-color:#30d158;"><img src="./assets/wide_monitor.png" /><span>49寸带鱼屏</span></div>
-            <div class="sp-cell" style="border-color:#ff5c52;"><img src="./assets/tall_pc.png" /><span>水冷塔 ×2分</span></div>
+            ${BLOCK_TYPES.map(b => {
+              const unlocked = meta.unlockedKinds.includes(b.id);
+              return `<div class="sp-cell ${unlocked ? '' : 'locked'}"><img src="./assets/${b.id}.png" /><span>${unlocked ? b.label : '??? 待解锁'}</span></div>`;
+            }).join('')}
           </div>
-          <div class="tip-box">
-            🧲 <b>磁吸防抖支架（主动道具）</b>：开局送 1 个，每 3 连击或过 5/10/15 层再送！点击开启后，<b>下 3 个放歪也能自动吸稳</b>！
-          </div>
-          <button class="btn" id="startBtn">开叠！冲向赛博太空站</button>
+          <button class="btn" id="startBtn">从 0 层开叠！冲击百层</button>
           <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
         `;
         document.getElementById('startBtn').addEventListener('click', () => {
+          prevBestBeforeRun = meta.bestFloors;
           state = startStackGame();
           renderOverlay();
         });
         return;
       }
 
-      const res = evaluateStackResult(state);
+      // Game over: persist career XP & unlocked sprites, show Near-Miss Effect!
+      const nearMiss = buildNearMissHint(state.floors, prevBestBeforeRun);
       card.innerHTML = `
-        <div class="badge">${res.badge}</div>
-        <h1>${res.rank}</h1>
-        <p>${res.summary}</p>
+        <div class="badge">已达 · ${getHeightStage(state.floors).name}</div>
+        <h1>本局叠到第 ${state.floors} 层</h1>
+        <div class="near-miss">${nearMiss}</div>
         <div class="stats">
-          <div class="stat"><b>${state.floors}</b><span>叠高层数</span></div>
-          <div class="stat"><b>${state.score}</b><span>总得分</span></div>
-          <div class="stat"><b>${state.maxCombo}</b><span>最高连击</span></div>
+          <div class="stat"><b>${state.floors}</b><span>本局层数</span></div>
+          <div class="stat"><b>${state.score}</b><span>本局得分</span></div>
+          <div class="stat"><b>${meta.bestFloors}</b><span>历史最高</span></div>
         </div>
-        <button class="btn" id="retryBtn">再来一局</button>
+        <div class="career-box">
+          <div class="career-top"><span>${rank.title}</span><span>累计 ${meta.totalFloors} 层</span></div>
+          <div class="career-bar"><div class="career-fill" style="width:${rank.pct}%"></div></div>
+          <div class="career-sub">${rank.nextTitle ? `再叠 ${rank.neededForNext} 层晋升【${rank.nextTitle}】` : '已封神太空摸鱼CEO！'}</div>
+        </div>
+        <button class="btn" id="retryBtn">立刻再来一局（0 延迟重开）</button>
         <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
       `;
       document.getElementById('retryBtn').addEventListener('click', () => {
+        prevBestBeforeRun = meta.bestFloors;
         state = startStackGame();
         renderOverlay();
       });
@@ -502,8 +506,16 @@
       if (state.magnetItems !== prevMag || state.magnetActiveLeft !== prevActive) {
         updateMagnetButton();
       }
-      if (state.status !== prevStatus) {
-        setTimeout(() => renderOverlay(), 750);
+      if (prevStatus === 'playing' && state.status === 'lost') {
+        // Persist local meta progression immediately on run end
+        meta.totalFloors += state.floors;
+        if (state.floors > meta.bestFloors) meta.bestFloors = state.floors;
+        if (state.score > meta.bestScore) meta.bestScore = state.score;
+        for (const k of state.unlockedKindsThisRun) {
+          if (!meta.unlockedKinds.includes(k)) meta.unlockedKinds.push(k);
+        }
+        saveMeta(meta);
+        setTimeout(() => renderOverlay(), 650);
       }
 
       ctx.save();
@@ -517,15 +529,28 @@
       ctx.save();
       ctx.translate(0, -state.cameraY);
 
-      drawDesk();
+      // Draw visible Personal Best dashed line in the sky (Near-Miss Effect!)
+      if (prevBestBeforeRun > 0) {
+        const pbY = DESK_Y - prevBestBeforeRun * 145;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 230, 0, 0.72)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([16, 12]);
+        ctx.beginPath(); ctx.moveTo(20, pbY); ctx.lineTo(WORLD_W - 20, pbY); ctx.stroke();
+        ctx.fillStyle = '#ffe600';
+        ctx.font = '900 18px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.fillText(`🏆 历史纪录：第 ${prevBestBeforeRun} 层`, WORLD_W - 30, pbY - 10);
+        ctx.restore();
+      }
+
       for (const b of state.tower) drawBlock(b, 0);
 
-      // Magnetic tractor beam when magnetActiveLeft > 0!
       if (state.magnetActiveLeft > 0 && state.currentBlock) {
         const topX = state.tower.length > 0 ? state.tower[state.tower.length - 1].x : WORLD_W / 2;
         const topY = state.tower.length > 0 ? state.tower[state.tower.length - 1].y : DESK_Y;
         ctx.save();
-        ctx.strokeStyle = 'rgba(0, 245, 255, 0.55)';
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.65)';
         ctx.lineWidth = 6;
         ctx.setLineDash([12, 10]);
         ctx.beginPath();
@@ -557,12 +582,9 @@
       if (state.currentBlock) {
         const cb = state.currentBlock;
         if (!cb.dropping) {
-          ctx.strokeStyle = cb.diff === 'tall' ? '#ff5c52' : cb.diff === 'wide' ? '#30d158' : '#00f5ff';
+          ctx.strokeStyle = cb.diff === 'tall' ? '#ff5c52' : cb.slippery ? '#f59e0b' : '#00f5ff';
           ctx.lineWidth = 4;
-          ctx.beginPath();
-          ctx.moveTo(cb.x, state.cameraY);
-          ctx.lineTo(cb.x, cb.y);
-          ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(cb.x, state.cameraY); ctx.lineTo(cb.x, cb.y); ctx.stroke();
           ctx.fillStyle = '#ff2bd6';
           ctx.fillRect(cb.x - 20, cb.y - 10, 40, 12);
         }
@@ -576,9 +598,7 @@
         ctx.globalAlpha = Math.max(0, w.life / w.maxLife);
         ctx.strokeStyle = w.color;
         ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.beginPath(); ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2); ctx.stroke();
         ctx.restore();
       }
       for (const p of state.particles) {

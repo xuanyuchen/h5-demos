@@ -1,54 +1,150 @@
-// Pure 60fps physics engine for 《摸鱼叠高塔：赛博像素版》
-// Logical world: 720 x 1280 portrait.
+// Pure 60fps V4 Psychological 100-Floor Engine for 《摸鱼叠高塔：赛博像素版》
+// Logical world: 720 x 1280 portrait. Pure 0-floor arcade restarts (no checkpoints).
 
 export const WORLD_W = 720;
 export const WORLD_H = 1280;
-export const DESK_Y = 1090;
+export const DESK_Y = 1095;
 export const PERFECT_TOLERANCE = 24;
 
 export const BLOCK_TYPES = [
-  { id: 'box', label: '加班快递箱', w: 210, h: 144, diff: 'normal', scoreMult: 1 },
-  { id: 'keyboard', label: 'RGB机械键盘', w: 224, h: 114, diff: 'normal', scoreMult: 1 },
-  { id: 'crt', label: '复古CRT屏', w: 196, h: 170, diff: 'normal', scoreMult: 1 },
-  { id: 'cat', label: '霓虹墨镜黑猫', w: 168, h: 155, diff: 'normal', scoreMult: 1 },
-  { id: 'wide_monitor', label: '49寸超宽带鱼屏', w: 282, h: 126, diff: 'wide', scoreMult: 1 },
-  { id: 'tall_pc', label: '水冷RGB主机塔', w: 108, h: 218, diff: 'tall', scoreMult: 2 }
+  { id: 'box', label: '加班快递箱', w: 210, h: 144, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'keyboard', label: 'RGB机械键盘', w: 224, h: 114, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'crt', label: '复古CRT屏', w: 196, h: 170, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'cat', label: '霓虹墨镜黑猫', w: 168, h: 155, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'wide_monitor', label: '打滑带鱼屏', w: 268, h: 120, diff: 'slippery', scoreMult: 1.5, slippery: true },
+  { id: 'tall_pc', label: '水冷RGB主机塔', w: 108, h: 216, diff: 'tall', scoreMult: 2, slippery: false }
 ];
 
-export const MILESTONES = {
-  5: { title: '🚀 5 层突破 · 霓虹升空！', sub: '全楼霓虹点亮 · 赠送 🧲 磁吸支架 +1', color: '#00f5ff', rewardMagnet: 1 },
-  10: { title: '⚡ 10 层突破 · 冲出云层！', sub: '巨型霓虹月升起 · 赠送 🧲 磁吸支架 +1', color: '#ff2bd6', rewardMagnet: 1 },
-  15: { title: '🔥 15 层突破 · 平流层极光！', sub: '赛博流星雨降临 · 赠送 🧲 磁吸支架 +1', color: '#ffe600', rewardMagnet: 1 },
-  20: { title: '👑 20 层封神 · 抵达太空站！', sub: '冲出大气层！解锁赛博星云轨道站！', color: '#ffe600', rewardMagnet: 1 }
-};
+// Gentle Arithmetic-Increment 100-Floor Ladder (+5, +6, +7, +8, +9, +10, +11, +12, +14, +18)
+export const MILESTONE_LIST = [
+  { floor: 5, stage: 1, name: '霓虹高空区', title: '🚀 5 层突破 · 霓虹升空！', sub: '解锁新挑战：打滑带鱼屏 · 赠 🧲 磁吸 +1', color: '#00f5ff' },
+  { floor: 11, stage: 2, name: '赛博云海月', title: '⚡ 11 层突破 · 冲出云海！', sub: '蒸汽波巨月升起 · 解锁水冷主机塔 · 赠 🧲 +1', color: '#ff2bd6' },
+  { floor: 18, stage: 3, name: '平流层风廊', title: '🌬️ 18 层突破 · 平流层风廊！', sub: '解锁高空赛博侧风 · 赠 🧲 +1', color: '#38bdf8' },
+  { floor: 26, stage: 4, name: '极光流星带', title: '🌌 26 层突破 · 极光流星雨！', sub: '解锁变速霓虹爪 · 赠 🧲 +1', color: '#a855f7' },
+  { floor: 35, stage: 5, name: '近地轨道站', title: '🛰️ 35 层突破 · 近地轨道站！', sub: '解锁低重力缓降 · 赠 🧲 +1', color: '#00f5ff' },
+  { floor: 45, stage: 6, name: '赛博土星环', title: '🪐 45 层突破 · 赛博土星环！', sub: '行星光环点亮 · 赠 🧲 +1', color: '#f59e0b' },
+  { floor: 56, stage: 7, name: '霓虹陨石带', title: '☄️ 56 层突破 · 霓虹陨石带！', sub: '星尘狂飙 · 赠 🧲 +1', color: '#ff2bd6' },
+  { floor: 68, stage: 8, name: '量子虫洞门', title: '🌀 68 层突破 · 量子虫洞！', sub: '时空漩涡开启 · 赠 🧲 +1', color: '#38bdf8' },
+  { floor: 82, stage: 9, name: '赛博星云海', title: '🌠 82 层突破 · 赛博星云海！', sub: '全彩深空冲刺 · 赠 🧲 +1', color: '#ffe600' },
+  { floor: 100, stage: 10, name: '百层矩阵核心', title: '👑 100 层飞升 · 赛博封神！', sub: '解锁永久百层封神称号 · 进入无尽冲榜！', color: '#ffe600' }
+];
+
+export const MILESTONES = Object.fromEntries(MILESTONE_LIST.map(m => [m.floor, m]));
+
+export const CAREER_RANKS = [
+  { minTotal: 0, title: 'Lv.1 工位实习生' },
+  { minTotal: 15, title: 'Lv.2 摸鱼专员' },
+  { minTotal: 45, title: 'Lv.3 摸鱼组长' },
+  { minTotal: 100, title: 'Lv.4 摸鱼经理' },
+  { minTotal: 200, title: 'Lv.5 赛博总监' },
+  { minTotal: 400, title: 'Lv.6 太空摸鱼CEO' }
+];
 
 export function getHeightStage(floors) {
-  if (floors >= 20) return { stage: 4, name: '太空轨道站' };
-  if (floors >= 15) return { stage: 3, name: '平流层极光' };
-  if (floors >= 10) return { stage: 2, name: '赛博云海月' };
-  if (floors >= 5) return { stage: 1, name: '霓虹高空区' };
-  return { stage: 0, name: '雨夜写字楼' };
+  let current = { stage: 0, name: '雨夜写字楼', nextFloor: 5 };
+  for (let i = 0; i < MILESTONE_LIST.length; i++) {
+    const m = MILESTONE_LIST[i];
+    if (floors >= m.floor) {
+      const next = MILESTONE_LIST[i + 1];
+      current = {
+        stage: m.stage,
+        name: m.name,
+        nextFloor: next ? next.floor : m.floor + 20
+      };
+    } else {
+      break;
+    }
+  }
+  return current;
 }
 
-export function pickNextBlock(floors, lastKind, rng = Math.random) {
-  // Never repeat exact same object twice in a row!
-  let pool;
-  if (floors < 2) {
-    pool = BLOCK_TYPES.filter(b => b.diff === 'normal' && b.id !== lastKind);
-  } else {
-    // Weighted dynamic bag: introduces tall_pc (narrow/hard) and wide_monitor (wide/sturdy) naturally
-    const roll = rng();
-    const tallChance = floors >= 10 ? 0.30 : 0.22;
-    const wideChance = 0.20;
-    if (roll < tallChance && lastKind !== 'tall_pc') {
-      return BLOCK_TYPES.find(b => b.id === 'tall_pc');
-    }
-    if (roll < tallChance + wideChance && lastKind !== 'wide_monitor') {
-      return BLOCK_TYPES.find(b => b.id === 'wide_monitor');
-    }
-    pool = BLOCK_TYPES.filter(b => b.diff === 'normal' && b.id !== lastKind);
+export function getCareerRank(totalFloors) {
+  let idx = 0;
+  for (let i = 0; i < CAREER_RANKS.length; i++) {
+    if (totalFloors >= CAREER_RANKS[i].minTotal) idx = i;
   }
-  return pool[Math.floor(rng() * pool.length)] || BLOCK_TYPES[0];
+  const cur = CAREER_RANKS[idx];
+  const next = CAREER_RANKS[idx + 1] || null;
+  const pct = next
+    ? Math.min(100, Math.round(((totalFloors - cur.minTotal) / (next.minTotal - cur.minTotal)) * 100))
+    : 100;
+  return {
+    title: cur.title,
+    nextTitle: next ? next.title : null,
+    neededForNext: next ? Math.max(0, next.minTotal - totalFloors) : 0,
+    pct
+  };
+}
+
+export function buildNearMissHint(floors, prevBest) {
+  if (prevBest > 0 && floors > prevBest) {
+    return `🎉 刷新个人纪录！新纪录 ${floors} 层！`;
+  }
+  if (prevBest > 0 && prevBest - floors > 0 && prevBest - floors <= 3) {
+    return `🔥 就差 ${prevBest - floors} 层打破历史纪录（${prevBest}层）！`;
+  }
+  const stage = getHeightStage(floors);
+  const toNext = stage.nextFloor - floors;
+  if (toNext > 0 && toNext <= 3) {
+    const nextMs = MILESTONES[stage.nextFloor];
+    return `⚡ 就差 ${toNext} 层解锁【${nextMs ? nextMs.name : stage.nextFloor + '层'}】！`;
+  }
+  return `下一目标：冲上 ${stage.nextFloor} 层解锁新空域！`;
+}
+
+// Sawtooth Difficulty Scheduler:
+// - Floors 0-4: 100% calm normal confidence zone
+// - Breather valley (breatherLeft > 0): guaranteed calm normal block, no wind!
+// - Otherwise: low-frequency (15-18% each) unlocked tricky items + occasional wind/speed/low-g
+export function pickNextBlockSpec(floors, lastKind, breatherLeft, rng = Math.random) {
+  const normals = BLOCK_TYPES.filter(b => b.diff === 'normal' && b.id !== lastKind);
+  const pickNormal = () => normals[Math.floor(rng() * normals.length)] || BLOCK_TYPES[0];
+
+  if (floors < 5 || breatherLeft > 0) {
+    return {
+      tpl: pickNormal(),
+      windDir: 0,
+      variableSpeed: false,
+      lowGravity: false,
+      triggersBreather: false
+    };
+  }
+
+  const roll = rng();
+  // 5F+: Slippery Ultrawide Monitor (~17% chance)
+  if (roll < 0.17 && lastKind !== 'wide_monitor') {
+    return {
+      tpl: BLOCK_TYPES.find(b => b.id === 'wide_monitor'),
+      windDir: 0,
+      variableSpeed: false,
+      lowGravity: false,
+      triggersBreather: true
+    };
+  }
+  // 11F+: Tall Narrow Water-Cooled PC Tower (~17% chance)
+  if (floors >= 11 && roll >= 0.17 && roll < 0.34 && lastKind !== 'tall_pc') {
+    return {
+      tpl: BLOCK_TYPES.find(b => b.id === 'tall_pc'),
+      windDir: 0,
+      variableSpeed: false,
+      lowGravity: false,
+      triggersBreather: true
+    };
+  }
+
+  // Normal block with optional high-altitude environmental modifier (low frequency!)
+  const modRoll = rng();
+  const windDir = floors >= 18 && modRoll < 0.18 ? (rng() < 0.5 ? -1 : 1) : 0;
+  const variableSpeed = !windDir && floors >= 26 && modRoll >= 0.18 && modRoll < 0.33;
+  const lowGravity = !windDir && !variableSpeed && floors >= 35 && modRoll >= 0.33 && modRoll < 0.48;
+
+  return {
+    tpl: pickNormal(),
+    windDir,
+    variableSpeed,
+    lowGravity,
+    triggersBreather: Boolean(windDir || variableSpeed || lowGravity)
+  };
 }
 
 export function createStackGame() {
@@ -60,15 +156,17 @@ export function createStackGame() {
     maxCombo: 0,
     cameraY: 0,
     targetCameraY: 0,
-    tower: [], // { kind, label, x, y, w, h, diff }
+    tower: [],
     swingPhase: 0,
-    swingSpeed: 1.9,
+    swingSpeed: 1.85,
     currentBlock: null,
     fallingBlock: null,
     lastKind: null,
-    magnetItems: 1,       // earnable active item count (start with 1)
-    magnetActiveLeft: 0,  // remaining auto-stabilized drops when active (3 per use)
-    milestoneBanner: null, // { title, sub, color, life, maxLife }
+    breatherLeft: 0,
+    magnetItems: 1,
+    magnetActiveLeft: 0,
+    milestoneBanner: null,
+    unlockedKindsThisRun: [],
     particles: [],
     floats: [],
     waves: [],
@@ -80,32 +178,38 @@ export function createStackGame() {
 }
 
 function makeNextBlock(state, rng = Math.random) {
-  const tpl = pickNextBlock(state.floors, state.lastKind, rng);
-  const topY = state.tower.length === 0
-    ? DESK_Y
-    : state.tower[state.tower.length - 1].y;
-  const craneY = topY - (tpl.diff === 'tall' ? 370 : 330);
+  const spec = pickNextBlockSpec(state.floors, state.lastKind, state.breatherLeft, rng);
+  const topY = state.tower.length === 0 ? DESK_Y : state.tower[state.tower.length - 1].y;
+  const craneY = topY - (spec.tpl.diff === 'tall' ? 370 : 330);
   return {
-    kind: tpl.id,
-    label: tpl.label,
-    w: tpl.w,
-    h: tpl.h,
-    diff: tpl.diff,
-    scoreMult: tpl.scoreMult,
-    x: WORLD_W / 2,
-    y: craneY,
-    dropping: false,
-    vy: 0
+    block: {
+      kind: spec.tpl.id,
+      label: spec.tpl.label,
+      w: spec.tpl.w,
+      h: spec.tpl.h,
+      diff: spec.tpl.diff,
+      slippery: spec.tpl.slippery,
+      scoreMult: spec.tpl.scoreMult,
+      windDir: spec.windDir,
+      variableSpeed: spec.variableSpeed,
+      lowGravity: spec.lowGravity,
+      x: WORLD_W / 2,
+      y: craneY,
+      dropping: false,
+      vy: 0
+    },
+    nextBreather: spec.triggersBreather ? 2 : Math.max(0, state.breatherLeft - 1)
   };
 }
 
 export function startStackGame(rng = Math.random) {
   const s = { ...createStackGame(), status: 'playing' };
-  const first = makeNextBlock(s, rng);
+  const { block, nextBreather } = makeNextBlock(s, rng);
   return {
     ...s,
-    currentBlock: first,
-    lastKind: first.kind
+    currentBlock: block,
+    lastKind: block.kind,
+    breatherLeft: nextBreather
   };
 }
 
@@ -144,7 +248,7 @@ export function dropCurrentBlock(state) {
   if (state.status !== 'playing' || !state.currentBlock || state.currentBlock.dropping) return state;
   return {
     ...state,
-    currentBlock: { ...state.currentBlock, dropping: true, vy: 240 }
+    currentBlock: { ...state.currentBlock, dropping: true, vy: state.currentBlock.lowGravity ? 110 : 240 }
   };
 }
 
@@ -188,51 +292,62 @@ export function stepStackGame(state, dt, rng = Math.random) {
   let block = { ...state.currentBlock };
 
   if (!block.dropping) {
-    const speedBonus = block.diff === 'tall' ? 1.15 : block.diff === 'wide' ? 0.9 : 1.0;
-    swingPhase += dt * state.swingSpeed * speedBonus;
-    const amp = Math.min(235, 165 + state.floors * 4.5);
+    const varMod = block.variableSpeed ? (1 + Math.sin(swingPhase * 2.1) * 0.45) : 1.0;
+    const diffMod = block.diff === 'tall' ? 1.12 : block.slippery ? 1.08 : 1.0;
+    swingPhase += dt * state.swingSpeed * diffMod * varMod;
+    const amp = Math.min(235, 160 + state.floors * 2.2);
     block.x = WORLD_W / 2 + Math.sin(swingPhase) * amp;
     return { ...state, swingPhase, currentBlock: block, cameraY, shakeTimer, flashAlpha, milestoneBanner, particles, floats, waves, bolts, fallingBlock };
   }
 
-  block.vy += 2250 * dt;
+  const grav = block.lowGravity ? 980 : 2250;
+  block.vy += grav * dt;
   block.y += block.vy * dt;
 
   const prevTop = state.tower.length === 0 ? null : state.tower[state.tower.length - 1];
   const landingY = prevTop ? prevTop.y - block.h : DESK_Y - block.h;
-
-  // If Magnet Stabilizer is active, gently pull falling block toward target center mid-air!
   const targetCenterX = prevTop ? prevTop.x : WORLD_W / 2;
+
+  // Apply high-altitude side wind OR magnet auto-centering mid-air
   if (state.magnetActiveLeft > 0) {
-    block.x += (targetCenterX - block.x) * Math.min(1, dt * 7.5);
+    block.x += (targetCenterX - block.x) * Math.min(1, dt * 8.0);
+  } else if (block.windDir !== 0) {
+    block.x += block.windDir * 95 * dt;
   }
 
   if (block.y < landingY) {
     return { ...state, currentBlock: block, cameraY, shakeTimer, flashAlpha, milestoneBanner, particles, floats, waves, bolts, fallingBlock };
   }
 
-  const supportFactor = block.diff === 'wide' ? 0.72 : block.diff === 'tall' ? 0.44 : 0.54;
-  const baseSafeOffset = prevTop
-    ? Math.max(prevTop.w * supportFactor, block.diff === 'wide' ? 145 : 58)
-    : 245;
-  // Magnet stabilizer massively widens safe balance zone and snaps block cleanly centered!
   const magnetUsed = state.magnetActiveLeft > 0;
+  let dx = block.x - targetCenterX;
+
+  // Slippery Ultrawide Monitor mechanic: if landed off-center without magnet, it slides outward!
+  if (block.slippery && !magnetUsed && Math.abs(dx) > PERFECT_TOLERANCE) {
+    dx = dx * 1.48;
+  }
+
+  const supportFactor = block.diff === 'tall' ? 0.44 : block.slippery ? 0.42 : 0.55;
+  const baseSafeOffset = prevTop
+    ? Math.max(prevTop.w * supportFactor, 58)
+    : 245;
   const maxSafeOffset = magnetUsed ? Math.max(baseSafeOffset * 1.9, 220) : baseSafeOffset;
-  const dx = block.x - targetCenterX;
 
   if (Math.abs(dx) > maxSafeOffset) {
     const dir = dx >= 0 ? 1 : -1;
+    const reasonText = block.slippery ? '💥 带鱼屏打滑溜走了！' : '💥 重心歪了塌房！';
     return {
       ...state,
       status: 'lost',
       currentBlock: null,
       fallingBlock: {
         ...block,
+        x: targetCenterX + dx,
         y: landingY,
-        vx: dir * 240,
-        vy: -220,
+        vx: dir * (block.slippery ? 320 : 230),
+        vy: -200,
         rot: 0,
-        vrot: dir * 8
+        vrot: dir * 8.5
       },
       cameraY,
       shakeTimer: 0.42,
@@ -240,14 +355,14 @@ export function stepStackGame(state, dt, rng = Math.random) {
       flashColor: '#ff3b30',
       milestoneBanner,
       particles: [...particles, ...makeBurst(block.x, landingY + block.h, '#ff3b30', 24, rng)],
-      floats: [...floats, { x: block.x, y: landingY, text: '💥 塌房了！', color: '#ff5c52', life: 1.2 }],
+      floats: [...floats, { x: block.x, y: landingY, text: reasonText, color: '#ff5c52', life: 1.25 }],
       waves,
       bolts
     };
   }
 
   const isPerfect = magnetUsed || Math.abs(dx) <= (prevTop ? PERFECT_TOLERANCE : 38);
-  const snappedX = isPerfect ? targetCenterX : block.x;
+  const snappedX = isPerfect ? targetCenterX : targetCenterX + dx;
   const landed = { kind: block.kind, label: block.label, x: snappedX, y: landingY, w: block.w, h: block.h, diff: block.diff };
   const nextTower = [...state.tower, landed];
   const floors = nextTower.length;
@@ -256,12 +371,15 @@ export function stepStackGame(state, dt, rng = Math.random) {
   const nextMagnetActive = magnetUsed ? state.magnetActiveLeft - 1 : 0;
 
   let magnetItems = state.magnetItems;
-  // Reward +1 magnet on every 3rd consecutive PERFECT combo!
   if (isPerfect && combo > 0 && combo % 3 === 0) {
     magnetItems += 1;
   }
 
-  const pts = Math.round((isPerfect ? 150 : 100) * block.scoreMult * (1 + Math.min(combo, 6) * 0.2));
+  const unlockedKindsThisRun = state.unlockedKindsThisRun.includes(block.kind)
+    ? state.unlockedKindsThisRun
+    : [...state.unlockedKindsThisRun, block.kind];
+
+  const pts = Math.round((isPerfect ? 150 : 100) * block.scoreMult * (1 + Math.min(combo, 8) * 0.2));
   const nextTargetCam = Math.min(0, landingY - 760);
 
   let nextParticles = [...particles];
@@ -272,35 +390,33 @@ export function stepStackGame(state, dt, rng = Math.random) {
   let flashColorNext = magnetUsed ? '#00f5ff' : '#ff2bd6';
   let shakeNext = isPerfect ? 0.12 : 0.07;
 
-  // Normal / Magnet landing burst
   nextParticles.push(...makeBurst(snappedX, landingY + block.h, magnetUsed ? '#00f5ff' : isPerfect ? '#00f5ff' : '#ff2bd6', isPerfect ? 20 : 12, rng));
   if (isPerfect) {
-    nextWaves.push({ x: snappedX, y: landingY + block.h, r: 18, maxR: 210, color: '#00f5ff', life: 0.42, maxLife: 0.42 });
+    nextWaves.push({ x: snappedX, y: landingY + block.h, r: 18, maxR: 215, color: '#00f5ff', life: 0.42, maxLife: 0.42 });
   }
 
-  // MILESTONE 5 / 10 / 15 / 20 FLOOR SPECTACLE + BACKGROUND EVOLUTION!
+  // MILESTONE 5 / 11 / 18 / 26 / 35 / 45 / 56 / 68 / 82 / 100 SPECTACLE!
   const ms = MILESTONES[floors];
   if (ms) {
-    magnetItems += ms.rewardMagnet || 0;
-    nextBanner = { title: ms.title, sub: ms.sub, color: ms.color, life: 2.8, maxLife: 2.8 };
-    flashAlphaNext = floors >= 20 ? 0.5 : floors >= 10 ? 0.38 : 0.28;
+    magnetItems += 1;
+    nextBanner = { title: ms.title, sub: ms.sub, color: ms.color, life: 3.0, maxLife: 3.0 };
+    flashAlphaNext = floors >= 35 ? 0.48 : floors >= 11 ? 0.36 : 0.26;
     flashColorNext = ms.color;
-    shakeNext = floors >= 15 ? 0.42 : 0.28;
+    shakeNext = floors >= 18 ? 0.42 : 0.28;
 
-    // Escalating milestone fireworks & lightning!
     nextParticles.push(
-      ...makeBurst(WORLD_W * 0.3, landingY - 80, '#ffe600', floors >= 20 ? 32 : 20, rng),
-      ...makeBurst(WORLD_W * 0.7, landingY - 80, '#ff2bd6', floors >= 20 ? 32 : 20, rng),
-      ...makeBurst(WORLD_W * 0.5, landingY - 140, '#00f5ff', floors >= 20 ? 36 : 22, rng)
+      ...makeBurst(WORLD_W * 0.28, landingY - 80, '#ffe600', floors >= 35 ? 32 : 20, rng),
+      ...makeBurst(WORLD_W * 0.72, landingY - 80, '#ff2bd6', floors >= 35 ? 32 : 20, rng),
+      ...makeBurst(WORLD_W * 0.5, landingY - 140, '#00f5ff', floors >= 35 ? 36 : 22, rng)
     );
     nextWaves.push(
-      { x: snappedX, y: landingY + block.h, r: 24, maxR: 420, color: ms.color, life: 0.7, maxLife: 0.7 },
+      { x: snappedX, y: landingY + block.h, r: 24, maxR: 440, color: ms.color, life: 0.72, maxLife: 0.72 },
       { x: snappedX, y: landingY + block.h, r: 10, maxR: 320, color: '#ffffff', life: 0.55, maxLife: 0.55 }
     );
-    if (floors >= 10) {
+    if (floors >= 11) {
       nextBolts.push(
-        { x: snappedX - 45, topY: nextTargetCam, botY: landingY + block.h, color: '#00f5ff', life: 0.42, maxLife: 0.42 },
-        { x: snappedX + 45, topY: nextTargetCam, botY: landingY + block.h, color: '#ff2bd6', life: 0.42, maxLife: 0.42 }
+        { x: snappedX - 48, topY: nextTargetCam, botY: landingY + block.h, color: '#00f5ff', life: 0.45, maxLife: 0.45 },
+        { x: snappedX + 48, topY: nextTargetCam, botY: landingY + block.h, color: '#ff2bd6', life: 0.45, maxLife: 0.45 }
       );
     }
   }
@@ -309,9 +425,11 @@ export function stepStackGame(state, dt, rng = Math.random) {
     ? `🧲 磁吸稳住! (剩${nextMagnetActive}次) +${pts}`
     : isPerfect
       ? (combo >= 3 ? `⚡ PERFECT ×${combo}! +${pts}` : `✓ PERFECT! +${pts}`)
-      : block.diff === 'tall'
-        ? `🔥 水冷塔稳住 ×2! +${pts}`
-        : `✓ +${pts}`;
+      : block.slippery
+        ? `🖥️ 带鱼屏刹住了! +${pts}`
+        : block.diff === 'tall'
+          ? `🔥 水冷塔稳住 ×2! +${pts}`
+          : `✓ +${pts}`;
 
   const nextStateBase = {
     ...state,
@@ -322,10 +440,12 @@ export function stepStackGame(state, dt, rng = Math.random) {
     tower: nextTower,
     targetCameraY: nextTargetCam,
     cameraY,
-    swingSpeed: Math.min(3.5, 1.9 + floors * 0.09),
+    // Gentle speed ramp capped so 100F stays skill-playable!
+    swingSpeed: Math.min(3.45, 1.85 + Math.sqrt(floors) * 0.16),
     magnetItems,
     magnetActiveLeft: nextMagnetActive,
     milestoneBanner: nextBanner,
+    unlockedKindsThisRun,
     shakeTimer: shakeNext,
     flashAlpha: flashAlphaNext,
     flashColor: flashColorNext,
@@ -339,23 +459,11 @@ export function stepStackGame(state, dt, rng = Math.random) {
     fallingBlock
   };
 
-  const nextBlock = makeNextBlock(nextStateBase, rng);
+  const { block: nextBlock, nextBreather } = makeNextBlock(nextStateBase, rng);
   return {
     ...nextStateBase,
     currentBlock: nextBlock,
-    lastKind: nextBlock.kind
+    lastKind: nextBlock.kind,
+    breatherLeft: nextBreather
   };
-}
-
-export function evaluateStackResult(state) {
-  if (state.floors >= 20) {
-    return { rank: '赛博太空建筑之神 · SSS', badge: '冲出大气层', summary: `叠满 ${state.floors} 层直抵赛博太空站，总分 ${state.score}！` };
-  }
-  if (state.floors >= 10) {
-    return { rank: '云端摸鱼建筑师 · S级', badge: '冲破云海', summary: `稳稳叠起 ${state.floors} 层冲破赛博云海，最高 ${state.maxCombo} 连击！` };
-  }
-  if (state.floors >= 5) {
-    return { rank: '霓虹平衡达人 · A级', badge: '霓虹升空', summary: `成功突破 ${state.floors} 层，总分 ${state.score}，离太空站越来越近！` };
-  }
-  return { rank: '工位塌房受害者', badge: '再来一把', summary: `叠到第 ${state.floors} 层重心一歪全砸了，记得用 🧲 磁吸防抖救场！` };
 }
