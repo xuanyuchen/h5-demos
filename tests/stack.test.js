@@ -27,12 +27,12 @@ test('100-floor gentle arithmetic milestone curve spans 10 stages up to 100F', (
 
 test('sawtooth scheduler enforces 0-4F confidence zone and 2-block breather after hard items', () => {
   // Floor 3 must stay calm normal
-  const early = pickNextBlockSpec(3, 'box', 0, () => 0.05);
+  const early = pickNextBlockSpec(3, 'keyboard', 0, () => 0.05);
   assert.equal(early.tpl.diff, 'normal');
   assert.equal(early.windDir, 0);
 
   // Floor 6 unlocks slippery tea_tray and triggers breather
-  const slip = pickNextBlockSpec(6, 'box', 0, () => 0.05);
+  const slip = pickNextBlockSpec(6, 'keyboard', 0, () => 0.05);
   assert.equal(slip.tpl.id, 'tea_tray');
   assert.equal(slip.tpl.slippery, true);
   assert.equal(slip.triggersBreather, true);

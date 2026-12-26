@@ -7,10 +7,10 @@ export const DESK_Y = 1095;
 export const PERFECT_TOLERANCE = 24;
 
 export const BLOCK_TYPES = [
-  { id: 'box', label: '加班快递箱', w: 210, h: 144, diff: 'normal', scoreMult: 1, slippery: false },
-  { id: 'keyboard', label: 'RGB机械键盘', w: 224, h: 114, diff: 'normal', scoreMult: 1, slippery: false },
-  { id: 'crt', label: '复古CRT屏', w: 196, h: 170, diff: 'normal', scoreMult: 1, slippery: false },
-  { id: 'cat', label: '霓虹墨镜黑猫', w: 168, h: 155, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'keyboard', label: 'RGB办公键盘', w: 224, h: 114, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'crt', label: '办公显示器', w: 196, h: 170, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'coffee', label: '续命热咖啡', w: 172, h: 126, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'snack_box', label: '摸鱼零食盒', w: 204, h: 124, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'tea_tray', label: '下午茶托盘', w: 268, h: 118, diff: 'slippery', scoreMult: 1.5, slippery: true },
   { id: 'tall_boba', label: '巨无霸珍奶', w: 106, h: 222, diff: 'tall', scoreMult: 2, slippery: false }
 ];

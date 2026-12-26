@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>网红店 X 光透视：暗访查封</title>
+  <title>网红店 X 光暗访 · 真假审判</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><text y='24' font-size='24'>🔍</text></svg>" />
   <style>
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -12,74 +12,71 @@
       background: #101420; color: #fff; overflow: hidden; touch-action: none;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
     }
-    .shell {
-      width: 100%; height: 100dvh; display: flex; align-items: center; justify-content: center;
-    }
+    .shell { width: 100%; height: 100dvh; display: flex; align-items: center; justify-content: center; }
     .frame {
       position: relative; height: 100dvh; width: min(100vw, calc(100dvh * 9 / 16));
       overflow: hidden; box-shadow: 0 0 40px rgba(0,0,0,0.65);
     }
     canvas { display: block; width: 100%; height: 100%; }
 
-    .bottom-bar {
-      position: absolute; left: 14px; right: 14px;
+    .verdict-bar {
+      position: absolute; left: 12px; right: 12px;
       bottom: calc(12px + env(safe-area-inset-bottom));
-      z-index: 15; display: flex; gap: 10px;
+      z-index: 15; display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
     }
-    .action-btn {
-      flex: 1; border: none; border-radius: 16px; padding: 14px 12px;
-      font-size: 16px; font-weight: 900; cursor: pointer;
-      transition: transform 0.1s ease, opacity 0.2s ease;
+    .v-btn {
+      border: 2px solid rgba(255,255,255,0.22); border-radius: 15px;
+      padding: 11px 8px; cursor: pointer; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+      transition: transform 0.1s ease;
     }
-    .action-btn:active { transform: scale(0.96); }
-    .btn-capture {
-      background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff;
-      box-shadow: 0 8px 24px rgba(56,189,248,0.45);
-    }
-    .btn-capture.locked {
-      background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #191c24;
-      box-shadow: 0 0 24px rgba(251,191,36,0.75);
-      animation: pulse 0.75s infinite;
-    }
-    .btn-capture.dim { background: rgba(20,26,44,0.82); color: #94a3b8; border: 1.5px solid rgba(255,255,255,0.18); box-shadow: none; }
-    .btn-seal {
-      background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff;
-      box-shadow: 0 0 28px rgba(239,68,68,0.8);
-      animation: pulse 0.7s infinite;
-    }
-    @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+    .v-btn:active { transform: scale(0.96); }
+    .v-seal { background: linear-gradient(135deg, #dc2626, #ef4444); color: #fff; box-shadow: 0 6px 20px rgba(239,68,68,0.45); }
+    .v-medal { background: linear-gradient(135deg, #d97706, #fbbf24); color: #191c24; box-shadow: 0 6px 20px rgba(251,191,36,0.45); }
+    .v-main { font-size: 15px; font-weight: 900; }
+    .v-sub { font-size: 11px; font-weight: 700; opacity: 0.9; }
 
     .overlay {
       position: absolute; inset: 0; z-index: 25;
-      background: rgba(12, 16, 28, 0.72); backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      background: rgba(12, 16, 28, 0.78); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 18px;
     }
     .overlay.hidden { display: none; }
     .card {
-      width: 100%; background: #192033; border: 2px solid rgba(56,189,248,0.4);
-      border-radius: 22px; padding: 22px 18px; text-align: center;
+      width: 100%; background: #192033; border: 2px solid rgba(56,189,248,0.45);
+      border-radius: 22px; padding: 20px 16px; text-align: center;
       box-shadow: 0 24px 60px rgba(0,0,0,0.65);
     }
     .badge {
       display: inline-block; padding: 4px 12px; border-radius: 999px;
-      font-size: 12px; font-weight: 800; margin-bottom: 10px;
+      font-size: 12px; font-weight: 800; margin-bottom: 8px;
       background: rgba(56,189,248,0.2); color: #38bdf8;
     }
-    .badge.red { background: rgba(239,68,68,0.22); color: #f87171; }
-    .card h1 { margin: 0 0 8px; font-size: 23px; }
-    .card p { margin: 0 0 16px; font-size: 13.5px; color: #cbd5e1; line-height: 1.55; }
-    .clue-list {
-      text-align: left; background: rgba(255,255,255,0.06); border-radius: 14px;
-      padding: 12px; margin-bottom: 16px; font-size: 13px; line-height: 1.65; color: #e2e8f0;
+    .badge.ok { background: rgba(48,209,88,0.22); color: #4ade80; }
+    .badge.bad { background: rgba(239,68,68,0.22); color: #f87171; }
+    .card h1 { margin: 0 0 8px; font-size: 22px; }
+    .card p { margin: 0 0 14px; font-size: 13.5px; color: #cbd5e1; line-height: 1.5; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; text-align: left; }
+    .col-box { border-radius: 12px; padding: 10px; font-size: 12px; line-height: 1.4; }
+    .col-red { background: rgba(239,68,68,0.14); border: 1.5px solid rgba(239,68,68,0.45); }
+    .col-gold { background: rgba(251,191,36,0.14); border: 1.5px solid rgba(251,191,36,0.45); }
+    .col-box b { display: block; font-size: 13.5px; margin-bottom: 3px; }
+    .career {
+      background: rgba(255,255,255,0.06); border-radius: 12px; padding: 9px 11px; margin-bottom: 14px; text-align: left;
     }
+    .career-top { display: flex; justify-content: space-between; font-size: 12px; font-weight: 800; color: #38bdf8; }
+    .bar { height: 7px; background: rgba(255,255,255,0.12); border-radius: 999px; overflow: hidden; margin: 5px 0 3px; }
+    .fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #4ade80); }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .stat { background: rgba(255,255,255,0.07); border-radius: 11px; padding: 9px 4px; }
+    .stat b { display: block; font-size: 20px; color: #fcd34d; }
+    .stat span { font-size: 11px; color: #94a3b8; }
     .btn-main {
       width: 100%; border: none; border-radius: 14px; padding: 14px;
       font-size: 16px; font-weight: 900; cursor: pointer;
       background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff;
     }
-    .back-link {
-      display: block; margin-top: 12px; color: #94a3b8; font-size: 12px; text-decoration: none;
-    }
+    .back-link { display: block; margin-top: 10px; color: #94a3b8; font-size: 12px; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -87,8 +84,15 @@
     <div class="frame">
       <canvas id="canvas"></canvas>
 
-      <div class="bottom-bar" id="bottomBar" style="display:none;">
-        <button class="action-btn btn-capture dim" id="actionBtn">拖动 X 光镜扫描猫腻…</button>
+      <div class="verdict-bar" id="verdictBar" style="display:none;">
+        <button class="v-btn v-seal" id="sealBtn">
+          <span class="v-main">🔨 依法查封</span>
+          <span class="v-sub">拍到黑料就封它</span>
+        </button>
+        <button class="v-btn v-medal" id="medalBtn">
+          <span class="v-main">🏅 颁发金牌</span>
+          <span class="v-sub">干净好店别误封</span>
+        </button>
       </div>
 
       <div class="overlay" id="overlay">
@@ -102,28 +106,47 @@
       WORLD_W,
       WORLD_H,
       LENS_RADIUS,
-      CLUES,
-      createXrayGame,
-      startXrayGame,
+      createIdleXray,
+      generateShopRound,
       moveLens,
-      captureClueAtLens,
-      slamSealStamp,
-      stepXrayGame
-    } from './engine.js';
+      captureAtLens,
+      submitVerdict,
+      stepXrayGame,
+      getInspectorRank
+    } from './engine.js?v=2';
+
+    const STORE_KEY = 'xray_shop_meta_v2';
+    function loadMeta() {
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      return { cleared: 0, streak: 0, bestStreak: 0, roundNum: 1 };
+    }
+    function saveMeta(m) {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(m)); } catch {}
+    }
+    let meta = loadMeta();
 
     const canvas = document.getElementById('canvas');
     const ctx = canvas.getContext('2d');
     const overlay = document.getElementById('overlay');
     const card = document.getElementById('card');
-    const bottomBar = document.getElementById('bottomBar');
-    const actionBtn = document.getElementById('actionBtn');
+    const verdictBar = document.getElementById('verdictBar');
+    const sealBtn = document.getElementById('sealBtn');
+    const medalBtn = document.getElementById('medalBtn');
 
     const imgSurface = new Image();
-    const imgTruth = new Image();
     imgSurface.src = './assets/surface.jpg';
-    imgTruth.src = './assets/truth.jpg';
 
-    let state = createXrayGame();
+    const propImgs = {};
+    for (const k of ['pouch', 'signboard', 'hamster', 'boba', 'cardboard', 'powder', 'veggies', 'souppot', 'sanitizer']) {
+      const im = new Image();
+      im.src = `./assets/props/${k}.png`;
+      propImgs[k] = im;
+    }
+
+    let state = createIdleXray();
     let dragging = false;
     let lastTs = 0;
 
@@ -146,55 +169,40 @@
     }
 
     canvas.addEventListener('pointerdown', e => {
-      if (state.status !== 'scanning' && state.status !== 'ready_to_seal') return;
+      if (state.status !== 'playing') return;
       dragging = true;
       const pt = toWorld(e.clientX, e.clientY);
       state = moveLens(state, pt.x, pt.y);
-      // Direct tap on an uncaptured clue captures immediately!
-      if (state.hoveredClueId) {
-        state = captureClueAtLens(state);
-      }
-      updateBottomBar();
+      if (state.hoveredId) state = captureAtLens(state);
     });
-
     canvas.addEventListener('pointermove', e => {
-      if (!dragging) return;
+      if (!dragging || state.status !== 'playing') return;
       const pt = toWorld(e.clientX, e.clientY);
       state = moveLens(state, pt.x, pt.y);
-      updateBottomBar();
     });
-
     window.addEventListener('pointerup', () => { dragging = false; });
     window.addEventListener('pointercancel', () => { dragging = false; });
 
-    actionBtn.addEventListener('click', () => {
-      if (state.status === 'scanning' && state.hoveredClueId) {
-        state = captureClueAtLens(state);
-        updateBottomBar();
-      } else if (state.status === 'ready_to_seal') {
-        state = slamSealStamp(state);
-        updateBottomBar();
-        setTimeout(() => renderOverlay(), 1400);
-      }
-    });
+    function handleVerdict(choice) {
+      if (state.status !== 'playing') return;
+      state = submitVerdict(state, choice);
+      finalizeRun();
+    }
+    sealBtn.addEventListener('click', () => handleVerdict('seal'));
+    medalBtn.addEventListener('click', () => handleVerdict('medal'));
 
-    function updateBottomBar() {
-      if (state.status === 'idle' || state.status === 'sealed') {
-        bottomBar.style.display = 'none';
-        return;
-      }
-      bottomBar.style.display = 'flex';
-      if (state.status === 'ready_to_seal') {
-        actionBtn.className = 'action-btn btn-seal';
-        actionBtn.textContent = '🔨 4 处铁证已齐！啪！砸下【查封】章！';
-      } else if (state.hoveredClueId) {
-        const clue = CLUES.find(c => c.id === state.hoveredClueId);
-        actionBtn.className = 'action-btn btn-capture locked';
-        actionBtn.textContent = `📸 发现猫腻！点此拍照取证（${clue.title}）`;
+    function finalizeRun() {
+      verdictBar.style.display = 'none';
+      if (state.verdictCorrect) {
+        meta.cleared += 1;
+        meta.streak += 1;
+        if (meta.streak > meta.bestStreak) meta.bestStreak = meta.streak;
+        meta.roundNum += 1;
       } else {
-        actionBtn.className = 'action-btn btn-capture dim';
-        actionBtn.textContent = `🔍 拖动 X 光镜找猫腻（已取证 ${state.foundIds.length} / 4）`;
+        meta.streak = 0;
       }
+      saveMeta(meta);
+      setTimeout(() => renderOverlay(), 1300);
     }
 
     function drawRoundRect(x, y, w, h, r) {
@@ -207,9 +215,87 @@
       ctx.closePath();
     }
 
+    function drawTruthBackdropAndProps() {
+      // Draw dimmed X-ray blueprint version of café + our crisp randomized 9 transparent props!
+      if (imgSurface.complete && imgSurface.naturalWidth > 0) {
+        ctx.drawImage(imgSurface, 0, 0, WORLD_W, WORLD_H);
+      }
+      ctx.fillStyle = state.isGoodShop ? 'rgba(16, 65, 55, 0.58)' : 'rgba(20, 28, 52, 0.72)';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      for (const it of state.items) {
+        const im = propImgs[it.id];
+        if (!im || !im.complete || im.naturalWidth === 0) continue;
+        const aspect = im.naturalWidth / im.naturalHeight;
+        const dh = it.h;
+        const dw = dh * aspect;
+        ctx.drawImage(im, it.x - dw / 2, it.y - dh / 2, dw, dh);
+      }
+    }
+
+    function drawXrayLens(now) {
+      if (state.status !== 'playing') return;
+      const { lensX: lx, lensY: ly } = state;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(lx, ly, LENS_RADIUS, 0, Math.PI * 2);
+      ctx.clip();
+
+      drawTruthBackdropAndProps();
+
+      // Animated X-ray scanline
+      const scanY = ly - LENS_RADIUS + ((now / 6) % (LENS_RADIUS * 2));
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.fillRect(lx - LENS_RADIUS, scanY, LENS_RADIUS * 2, 5);
+
+      for (const it of state.items) {
+        if (it.captured) continue;
+        if (Math.hypot(lx - it.x, ly - it.y) <= LENS_RADIUS + 35) {
+          const pulse = 1 + Math.sin(now / 85) * 0.1;
+          ctx.strokeStyle = it.isBad ? '#ffe600' : '#4ade80';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(it.x, it.y, 52 * pulse, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      const ringColor = state.hoveredId ? '#ffe600' : '#38bdf8';
+      ctx.save();
+      ctx.strokeStyle = ringColor;
+      ctx.lineWidth = 8;
+      ctx.shadowColor = ringColor;
+      ctx.shadowBlur = 20;
+      ctx.beginPath();
+      ctx.arc(lx, ly, LENS_RADIUS, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawCapturedBadges() {
+      for (const it of state.items) {
+        if (!it.captured) continue;
+        const c = it.isBad ? '#ef4444' : '#16a34a';
+        ctx.save();
+        ctx.strokeStyle = c;
+        ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(it.x, it.y, 48, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = c;
+        drawRoundRect(it.x - 86, it.y - 78, 172, 34, 10);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 17px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`✓ ${it.title.slice(0, 7)}`, it.x, it.y - 55);
+        ctx.restore();
+      }
+    }
+
     function drawHud() {
-      ctx.fillStyle = 'rgba(15, 22, 40, 0.84)';
-      drawRoundRect(24, 24, WORLD_W - 48, 86, 22);
+      ctx.fillStyle = 'rgba(15, 22, 40, 0.88)';
+      drawRoundRect(20, 22, WORLD_W - 40, 92, 22);
       ctx.fill();
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.35)';
       ctx.lineWidth = 2;
@@ -218,175 +304,97 @@
       ctx.fillStyle = '#38bdf8';
       ctx.font = '900 22px sans-serif';
       ctx.textAlign = 'left';
-      ctx.fillText('🔍 X 光暗访模式', 46, 60);
+      ctx.fillText(`第 ${state.roundNum} 家 · ${state.shopName}`, 42, 58);
 
+      const cap = state.items.filter(i => i.captured).length;
       ctx.fillStyle = '#cbd5e1';
       ctx.font = 'bold 17px sans-serif';
-      ctx.fillText(`用时 ${state.elapsed.toFixed(1)}s`, 46, 90);
+      ctx.fillText(`已取证 ${cap} / ${state.items.length} · 连胜 ${meta.streak}`, 42, 92);
 
-      // 4 Evidence slots right side
-      for (let i = 0; i < CLUES.length; i++) {
-        const cx = WORLD_W - 210 + i * 48;
-        const cy = 67;
-        const found = i < state.foundIds.length;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-        ctx.fillStyle = found ? '#22c55e' : 'rgba(255,255,255,0.12)';
-        ctx.fill();
-        ctx.strokeStyle = found ? '#86efac' : 'rgba(255,255,255,0.28)';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 18px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(found ? '✓' : `${i + 1}`, cx, cy + 1);
-      }
-      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = state.timeLeft <= 7 ? '#ff5c52' : '#ffe600';
+      ctx.font = '900 34px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${Math.ceil(state.timeLeft)}s`, WORLD_W - 42, 74);
     }
 
-    function drawXrayLens(now) {
-      if (state.status !== 'scanning' && state.status !== 'ready_to_seal') return;
-      const { lensX: lx, lensY: ly } = state;
-
-      // Clip circular X-Ray truth window!
+    function drawStamp() {
+      if (state.status !== 'resolved' || state.stampScale <= 0) return;
       ctx.save();
-      ctx.beginPath();
-      ctx.arc(lx, ly, LENS_RADIUS, 0, Math.PI * 2);
-      ctx.clip();
-
-      if (imgTruth.complete && imgTruth.naturalWidth > 0) {
-        ctx.drawImage(imgTruth, 0, 0, WORLD_W, WORLD_H);
-      }
-
-      // Subtle cyan X-ray scanlines inside lens
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.12)';
-      ctx.fillRect(lx - LENS_RADIUS, ly - LENS_RADIUS, LENS_RADIUS * 2, LENS_RADIUS * 2);
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
-      const scanY = ly - LENS_RADIUS + ((now / 6) % (LENS_RADIUS * 2));
-      ctx.fillRect(lx - LENS_RADIUS, scanY, LENS_RADIUS * 2, 5);
-
-      // Highlight unfound clues visible inside lens
-      for (const c of CLUES) {
-        if (state.foundIds.includes(c.id)) continue;
-        if (Math.hypot(lx - c.x, ly - c.y) <= LENS_RADIUS + 40) {
-          const pulse = 1 + Math.sin(now / 90) * 0.12;
-          ctx.strokeStyle = '#ffe600';
-          ctx.lineWidth = 5;
-          ctx.beginPath();
-          ctx.arc(c.x, c.y, 44 * pulse, 0, Math.PI * 2);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-
-      // Glowing outer sci-fi lens ring
-      const ringColor = state.hoveredClueId ? '#ffe600' : '#38bdf8';
-      ctx.save();
-      ctx.strokeStyle = ringColor;
-      ctx.lineWidth = 8;
-      ctx.shadowColor = ringColor;
-      ctx.shadowBlur = 22;
-      ctx.beginPath();
-      ctx.arc(lx, ly, LENS_RADIUS, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Rotating dashed inner tech ring
-      ctx.translate(lx, ly);
-      ctx.rotate(now / 900);
-      ctx.setLineDash([18, 14]);
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
-      ctx.beginPath();
-      ctx.arc(0, 0, LENS_RADIUS - 12, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    function drawFoundMarkers() {
-      for (const id of state.foundIds) {
-        const c = CLUES.find(x => x.id === id);
-        if (!c) continue;
-        ctx.save();
-        ctx.strokeStyle = '#ef4444';
-        ctx.lineWidth = 6;
-        ctx.beginPath();
-        ctx.arc(c.x, c.y, 46, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fillStyle = '#ef4444';
-        drawRoundRect(c.x - 86, c.y - 78, 172, 34, 10);
-        ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = '900 17px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`✓ ${c.title.slice(0, 8)}`, c.x, c.y - 55);
-        ctx.restore();
-      }
-    }
-
-    function drawSealStamp() {
-      if (state.status !== 'sealed' || state.stampScale <= 0) return;
-      ctx.save();
-      ctx.translate(WORLD_W / 2, WORLD_H * 0.48);
-      ctx.rotate(-0.2);
+      ctx.translate(WORLD_W / 2, WORLD_H * 0.46);
+      ctx.rotate(-0.18);
       ctx.scale(state.stampScale, state.stampScale);
-
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-      ctx.strokeStyle = '#dc2626';
+      ctx.fillStyle = 'rgba(255,255,255,0.94)';
+      ctx.strokeStyle = state.stampColor;
       ctx.lineWidth = 12;
-      drawRoundRect(-210, -76, 420, 152, 22);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.lineWidth = 4;
-      drawRoundRect(-194, -60, 388, 120, 14);
-      ctx.stroke();
-
-      ctx.fillStyle = '#dc2626';
-      ctx.font = '900 66px sans-serif';
+      drawRoundRect(-210, -74, 420, 148, 22);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = state.stampColor;
+      ctx.font = '900 64px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('依法查封', 0, -4);
+      ctx.fillText(state.stampText, 0, -4);
       ctx.font = 'bold 20px sans-serif';
-      ctx.fillText('4 处铁证确凿 · 滤镜已粉碎', 0, 44);
+      ctx.fillText(`本局评级：${state.verdictGrade}`, 0, 44);
       ctx.restore();
     }
 
     function renderOverlay() {
-      if (state.status === 'scanning' || state.status === 'ready_to_seal') {
+      if (state.status === 'playing') {
         overlay.classList.add('hidden');
-        updateBottomBar();
+        verdictBar.style.display = 'grid';
         return;
       }
       overlay.classList.remove('hidden');
-      updateBottomBar();
+      verdictBar.style.display = 'none';
+      const rank = getInspectorRank(meta.cleared);
 
       if (state.status === 'idle') {
         card.innerHTML = `
-          <div class="badge">X 光透视暗访</div>
-          <h1>网红店暗访查封</h1>
-          <p>这家评分 4.9 的 Ins 风网红轻食店总觉得不对劲…<br/><b>手指直接拖动 X 光镜</b>扫穿美颜滤镜，找出 <b>4 处后厨猫腻</b>并当场砸下【查封】红章！</p>
-          <button class="btn-main" id="startBtn">打开 X 光镜开始暗访</button>
+          <div class="badge">真假网红店 · 25秒限时暗访</div>
+          <h1>全城网红店 X 光审判</h1>
+          <p>每局随机刷新黑心猫腻或良心真材实料！拖 X 光镜拍下至少 2 处证据后，立刻做出你的审判：</p>
+          <div class="two-col">
+            <div class="col-box col-red">
+              <b style="color:#f87171;">🔨 依法查封</b>
+              照出料理包/仓鼠/幽灵招牌立刻查封！
+            </div>
+            <div class="col-box col-gold">
+              <b style="color:#fcd34d;">🏅 颁发金牌</b>
+              照出新鲜蔬果/高汤/消毒柜别误封！
+            </div>
+          </div>
+          <div class="career">
+            <div class="career-top"><span>${rank.title}</span><span>已查 ${meta.cleared} 家 · 最高连胜 ${meta.bestStreak}</span></div>
+            <div class="bar"><div class="fill" style="width:${rank.pct}%"></div></div>
+          </div>
+          <button class="btn-main" id="startBtn">开启 X 光镜 · 暗访第 ${meta.roundNum} 家店</button>
           <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
         `;
         document.getElementById('startBtn').addEventListener('click', () => {
-          state = startXrayGame();
+          state = generateShopRound(meta.roundNum);
           renderOverlay();
         });
         return;
       }
 
       card.innerHTML = `
-        <div class="badge red">查封成功 · 用时 ${state.elapsed.toFixed(1)}s</div>
-        <h1>黑心网红店现形！</h1>
-        <div class="clue-list">
-          ${CLUES.map((c, i) => `<div><b>${i + 1}. ${c.title}</b>：${c.desc}</div>`).join('')}
+        <div class="badge ${state.verdictCorrect ? 'ok' : 'bad'}">${state.verdictCorrect ? `审判准确 · ${state.verdictGrade} 级` : '审判失误'}</div>
+        <h1>${state.stampText}</h1>
+        <p>${state.verdictHeadline}</p>
+        <div class="stats">
+          <div class="stat"><b>${meta.streak}</b><span>当前连胜</span></div>
+          <div class="stat"><b>${meta.bestStreak}</b><span>最高连胜</span></div>
+          <div class="stat"><b>${meta.cleared}</b><span>累计破案</span></div>
         </div>
-        <button class="btn-main" id="retryBtn">再暗访一次</button>
+        <div class="career">
+          <div class="career-top"><span>${rank.title}</span><span>${rank.nextTitle ? `再破 ${rank.needed} 家升【${rank.nextTitle}】` : '已满级食安战神！'}</span></div>
+          <div class="bar"><div class="fill" style="width:${rank.pct}%"></div></div>
+        </div>
+        <button class="btn-main" id="nextBtn">${state.verdictCorrect ? `暗访下一家（第 ${meta.roundNum} 家）→` : '重新暗访这家店'}</button>
         <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
       `;
-      document.getElementById('retryBtn').addEventListener('click', () => {
-        state = startXrayGame();
+      document.getElementById('nextBtn').addEventListener('click', () => {
+        state = generateShopRound(meta.roundNum);
         renderOverlay();
       });
     }
@@ -394,44 +402,43 @@
     function loop(ts) {
       const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
       lastTs = ts;
+      const prevStatus = state.status;
       state = stepXrayGame(state, dt);
+      if (prevStatus === 'playing' && state.status === 'resolved') {
+        finalizeRun();
+      }
 
       ctx.save();
       if (state.shakeTimer > 0) {
-        const m = 14 * (state.shakeTimer / 0.45);
+        const m = 14 * (state.shakeTimer / 0.4);
         ctx.translate((Math.random() - 0.5) * m * 2, (Math.random() - 0.5) * m * 2);
       }
 
-      // Draw surface layer
       if (imgSurface.complete && imgSurface.naturalWidth > 0) {
         ctx.drawImage(imgSurface, 0, 0, WORLD_W, WORLD_H);
       }
-      // Full reveal of truth layer after sealing!
-      if (state.revealProgress > 0 && imgTruth.complete && imgTruth.naturalWidth > 0) {
+      if (state.revealProgress > 0) {
         ctx.save();
         ctx.globalAlpha = state.revealProgress;
-        ctx.drawImage(imgTruth, 0, 0, WORLD_W, WORLD_H);
+        drawTruthBackdropAndProps();
         ctx.restore();
       }
 
       drawXrayLens(ts);
-      drawFoundMarkers();
-      drawSealStamp();
+      drawCapturedBadges();
+      drawStamp();
 
-      // Particles & floats
       for (const p of state.particles) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
       for (const f of state.floats) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, f.life * 1.2);
-        ctx.font = '900 24px sans-serif';
+        ctx.font = '900 22px sans-serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#101420';
         ctx.lineWidth = 6;
