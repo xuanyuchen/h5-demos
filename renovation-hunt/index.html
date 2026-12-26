@@ -257,8 +257,21 @@
       ctx.font = 'bold 18px sans-serif';
       ctx.fillText('得分', 52, 108);
 
-      // Center Combo badge
-      if (state.combo >= 2) {
+      // Center Combo / FEVER badge
+      if (state.combo >= 5) {
+        const pulse = 1 + Math.sin(performance.now() / 80) * 0.08;
+        ctx.save();
+        ctx.translate(WORLD_W / 2, 76);
+        ctx.scale(pulse, pulse);
+        ctx.fillStyle = '#ff9f0a';
+        ctx.font = '900 32px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🔥 FEVER ×${state.combo}`, 0, 0);
+        ctx.fillStyle = '#ffe600';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText('双倍得分中！', 0, 24);
+        ctx.restore();
+      } else if (state.combo >= 2) {
         ctx.fillStyle = '#ffe600';
         ctx.font = '900 28px sans-serif';
         ctx.textAlign = 'center';
@@ -331,6 +344,28 @@
         const dy = r.y + r.h - drawH - 4 + oy;
         ctx.drawImage(img, dx, dy, drawW, drawH);
 
+        // Live drill sparks + comic SFX bubble for active workers!
+        if (occ.kind === 'worker') {
+          for (let s = 0; s < 3; s++) {
+            const ang = (now / 45 + s * 2.1 + occ.uid) % (Math.PI * 2);
+            const dist = 10 + ((now / 12 + s * 17) % 26);
+            ctx.fillStyle = s % 2 === 0 ? '#ffe600' : '#ff9f0a';
+            ctx.beginPath();
+            ctx.arc(r.cx + Math.cos(ang) * dist, r.y + r.h - 14 - Math.abs(Math.sin(ang)) * dist * 0.6, 3.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.save();
+          ctx.font = '900 18px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#14182a';
+          ctx.lineWidth = 4;
+          const sfx = occ.uid % 2 === 0 ? '突突突!' : '吱吱吱!';
+          ctx.strokeText(sfx, r.cx + 32, r.y + 34 + Math.sin(now / 40) * 3);
+          ctx.fillStyle = '#ff6961';
+          ctx.fillText(sfx, r.cx + 32, r.y + 34 + Math.sin(now / 40) * 3);
+          ctx.restore();
+        }
+
         // Countdown urgency ring under worker
         if (occ.kind === 'worker') {
           const leftPct = Math.max(0, occ.ttl / occ.maxTtl);
@@ -343,19 +378,79 @@
     }
 
     function drawEffects() {
+      const now = performance.now();
+
+      // FEVER mode pulsing golden neon aura around the whole screen!
+      if (state.status === 'playing' && state.combo >= 5) {
+        const a = 0.28 + Math.sin(now / 90) * 0.14;
+        ctx.strokeStyle = `rgba(255, 196, 0, ${a + 0.35})`;
+        ctx.lineWidth = 18;
+        ctx.strokeRect(9, 9, WORLD_W - 18, WORLD_H - 18);
+      }
+
+      // Final 10s Rush Alert Banner!
+      if (state.status === 'playing' && state.timeLeft <= 10 && state.timeLeft > 0) {
+        const pulse = 0.75 + Math.sin(now / 100) * 0.25;
+        ctx.save();
+        ctx.globalAlpha = pulse;
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
+        drawRoundRect(WORLD_W / 2 - 175, 222, 350, 40, 20);
+        ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡ 最后 10 秒 · 巅峰装修潮！', WORLD_W / 2, 249);
+        ctx.restore();
+      }
+
+      // Sonic laser beams from bottom speaker to hit rooms!
+      for (const b of state.beams) {
+        const ratio = Math.max(0, b.life / b.maxLife);
+        ctx.save();
+        ctx.globalAlpha = ratio;
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 16 * ratio;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 6 * ratio;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       // Sonic ripples
       for (const w of state.waves) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, (w.life / w.maxLife) * 0.85);
         ctx.strokeStyle = w.color;
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 7;
         ctx.beginPath();
         ctx.arc(w.x, w.y, w.r, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
 
-      // Particles
+      // Spinning ragdoll knocked-back workers flying into the night sky!
+      for (const k of state.knockbacks) {
+        const img = assets[k.kind];
+        if (!img || !img.complete || img.naturalWidth === 0) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.min(1, (k.life / k.maxLife) * 1.4);
+        ctx.translate(k.x, k.y);
+        ctx.rotate(k.rot);
+        const h = 104 * k.scale;
+        const w = h * (img.naturalWidth / img.naturalHeight);
+        ctx.drawImage(img, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      }
+
+      // Particles (glowing stars & sparks)
       for (const p of state.particles) {
         ctx.save();
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
@@ -363,6 +458,15 @@
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+      }
+
+      // Hit flash overlay
+      if (state.flashAlpha > 0) {
+        ctx.save();
+        ctx.globalAlpha = state.flashAlpha;
+        ctx.fillStyle = state.flashColor;
+        ctx.fillRect(0, 0, WORLD_W, WORLD_H);
         ctx.restore();
       }
 

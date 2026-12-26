@@ -57,10 +57,14 @@ export function createRenovationGame() {
     earplugsLeft: 1,
     earplugsTimer: 0,
     occupants: [], // { uid, roomIndex, kind: 'worker'|'cat'|'auntie'|'grandpa', ttl, maxTtl, age }
+    knockbacks: [], // { kind, x, y, vx, vy, rot, vrot, scale, life, maxLife }
+    beams: [], // { x1, y1, x2, y2, color, life, maxLife }
     waves: [], // { x, y, r, maxR, color, life, maxLife }
     particles: [],
     floats: [],
     slippers: [], // { x, y, scale, rot, life, maxLife }
+    flashAlpha: 0,
+    flashColor: '#ffe600',
     spawnTimer: 0.45,
     nextUid: 1,
     shakeTimer: 0
@@ -152,8 +156,32 @@ export function tapRoom(state, roomIndex, rng = Math.random) {
   if (occ.kind === 'worker') {
     const combo = state.combo + 1;
     const maxCombo = Math.max(state.maxCombo, combo);
-    const pts = 100 + Math.min(combo, 10) * 25;
+    const isFever = combo >= 5;
+    const basePts = 100 + Math.min(combo, 10) * 25;
+    const pts = isFever ? basePts * 2 : basePts;
     const superCharge = Math.min(SUPER_CHARGE_NEEDED, state.superCharge + 1);
+    const dir = room.cx < WORLD_W / 2 ? -1 : 1;
+    const kb = {
+      kind: 'worker',
+      x: room.cx,
+      y: room.cy,
+      vx: dir * (180 + rng() * 140),
+      vy: -(520 + rng() * 180),
+      rot: 0,
+      vrot: dir * 15,
+      scale: 1,
+      life: 0.95,
+      maxLife: 0.95
+    };
+    const beam = {
+      x1: WORLD_W * 0.27,
+      y1: WORLD_H - 70,
+      x2: room.cx,
+      y2: room.cy,
+      color: isFever ? '#ff9f0a' : '#ffe600',
+      life: 0.22,
+      maxLife: 0.22
+    };
     return {
       ...state,
       score: state.score + pts,
@@ -161,15 +189,25 @@ export function tapRoom(state, roomIndex, rng = Math.random) {
       maxCombo,
       caught: state.caught + 1,
       superCharge,
+      shakeTimer: isFever ? 0.16 : 0.1,
+      flashAlpha: isFever ? 0.22 : 0.1,
+      flashColor: '#ffe600',
       occupants: remaining,
+      knockbacks: [...state.knockbacks, kb],
+      beams: [...state.beams, beam],
       waves: [
         ...state.waves,
-        { x: room.cx, y: room.cy, r: 16, maxR: 135, color: '#ffe600', life: 0.4, maxLife: 0.4 }
+        { x: room.cx, y: room.cy, r: 16, maxR: 155, color: '#ffe600', life: 0.42, maxLife: 0.42 },
+        ...(isFever ? [{ x: room.cx, y: room.cy, r: 8, maxR: 210, color: '#ff9f0a', life: 0.55, maxLife: 0.55 }] : [])
       ],
-      particles: [...state.particles, ...makeBurst(room.cx, room.cy, '#ffe600', 16, rng)],
+      particles: [
+        ...state.particles,
+        ...makeBurst(room.cx, room.cy, '#ffe600', isFever ? 26 : 18, rng),
+        ...makeBurst(room.cx, room.cy, '#ffffff', 8, rng)
+      ],
       floats: [
         ...state.floats,
-        { x: room.cx, y: room.y + 18, text: combo >= 3 ? `💥 +${pts} x${combo}` : `💥 震飞 +${pts}`, color: '#ffe600', life: 0.9 }
+        { x: room.cx, y: room.y + 18, text: isFever ? `🔥 FEVER +${pts}!` : combo >= 3 ? `💥 +${pts} x${combo}` : `💥 震飞 +${pts}`, color: isFever ? '#ff9f0a' : '#ffe600', life: 0.95 }
       ]
     };
   }
@@ -221,25 +259,44 @@ export function triggerSuperBlast(state, rng = Math.random) {
   if (state.status !== 'playing' || state.superCharge < SUPER_CHARGE_NEEDED) return state;
   const workers = state.occupants.filter(o => o.kind === 'worker');
   const remaining = state.occupants.filter(o => o.kind !== 'worker');
-  let particles = [...state.particles];
-  let waves = [...state.waves];
+  let particles = [...state.particles, ...makeBurst(WORLD_W / 2, 780, '#ffe600', 36, rng)];
+  let waves = [
+    ...state.waves,
+    { x: WORLD_W / 2, y: 800, r: 30, maxR: 460, color: '#ffe600', life: 0.65, maxLife: 0.65 },
+    { x: WORLD_W / 2, y: 800, r: 10, maxR: 380, color: '#ff9f0a', life: 0.55, maxLife: 0.55 }
+  ];
+  let knockbacks = [...state.knockbacks];
+  let beams = [...state.beams];
   let floats = [...state.floats];
 
   for (const w of workers) {
     const r = ROOMS[w.roomIndex];
-    particles = [...particles, ...makeBurst(r.cx, r.cy, '#ffe600', 18, rng)];
-    waves.push({ x: r.cx, y: r.cy, r: 20, maxR: 180, color: '#ffe600', life: 0.5, maxLife: 0.5 });
+    const dir = r.cx < WORLD_W / 2 ? -1 : 1;
+    knockbacks.push({
+      kind: 'worker',
+      x: r.cx, y: r.cy,
+      vx: dir * (220 + rng() * 140),
+      vy: -(600 + rng() * 160),
+      rot: 0, vrot: dir * 18, scale: 1.05, life: 1.0, maxLife: 1.0
+    });
+    beams.push({ x1: WORLD_W * 0.27, y1: WORLD_H - 70, x2: r.cx, y2: r.cy, color: '#ffe600', life: 0.38, maxLife: 0.38 });
+    particles = [...particles, ...makeBurst(r.cx, r.cy, '#ffe600', 22, rng)];
+    waves.push({ x: r.cx, y: r.cy, r: 20, maxR: 210, color: '#ffe600', life: 0.55, maxLife: 0.55 });
   }
-  const gained = Math.max(1, workers.length) * 180;
-  floats.push({ x: WORLD_W / 2, y: 480, text: `🔊 全楼震楼清场 +${gained}!`, color: '#ffe600', life: 1.1 });
+  const gained = Math.max(1, workers.length) * 200;
+  floats.push({ x: WORLD_W / 2, y: 460, text: `🔊 全楼震楼清场 +${gained}!`, color: '#ffe600', life: 1.25 });
 
   return {
     ...state,
     score: state.score + gained,
     caught: state.caught + workers.length,
     superCharge: 0,
-    shakeTimer: 0.28,
+    shakeTimer: 0.42,
+    flashAlpha: 0.42,
+    flashColor: '#ffe600',
     occupants: remaining,
+    knockbacks,
+    beams,
     particles,
     waves,
     floats
@@ -268,6 +325,22 @@ export function stepRenovationGame(state, dt, rng = Math.random) {
   let combo = state.combo;
   let shakeTimer = Math.max(0, state.shakeTimer - dt);
   const earplugsTimer = Math.max(0, state.earplugsTimer - dt);
+  const flashAlpha = Math.max(0, state.flashAlpha - dt * 1.4);
+
+  const knockbacks = state.knockbacks
+    .map(k => ({
+      ...k,
+      x: k.x + k.vx * dt,
+      y: k.y + k.vy * dt,
+      vy: k.vy + 1150 * dt,
+      rot: k.rot + k.vrot * dt,
+      life: k.life - dt
+    }))
+    .filter(k => k.life > 0);
+
+  const beams = state.beams
+    .map(b => ({ ...b, life: b.life - dt }))
+    .filter(b => b.life > 0);
 
   let waves = state.waves
     .map(w => ({
@@ -347,7 +420,10 @@ export function stepRenovationGame(state, dt, rng = Math.random) {
     combo,
     shakeTimer,
     earplugsTimer,
+    flashAlpha,
     occupants: nextOccupants,
+    knockbacks,
+    beams,
     waves,
     particles,
     floats,
