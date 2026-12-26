@@ -33,12 +33,14 @@
     }
     .skill-btn {
       flex: 1; border: 2px solid rgba(255,255,255,0.22); border-radius: 14px;
-      background: rgba(20, 26, 44, 0.88); color: #fff;
-      padding: 10px 8px; font-size: 13px; font-weight: 800;
-      display: flex; align-items: center; justify-content: center; gap: 6px;
+      background: rgba(20, 26, 44, 0.9); color: #fff;
+      padding: 7px 8px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
       cursor: pointer; backdrop-filter: blur(4px);
       transition: transform 0.1s ease, border-color 0.2s ease, opacity 0.2s ease;
     }
+    .skill-btn .s-main { font-size: 13px; font-weight: 900; line-height: 1.2; }
+    .skill-btn .s-sub { font-size: 10.5px; font-weight: 600; opacity: 0.85; line-height: 1.15; }
     .skill-btn:active { transform: scale(0.96); }
     .skill-btn.ready {
       background: linear-gradient(135deg, #f59e0b, #fbbf24);
@@ -106,8 +108,14 @@
       <canvas id="canvas"></canvas>
 
       <div class="skill-bar" id="skillBar" style="display:none;">
-        <button class="skill-btn disabled" id="superBtn">🔊 震楼器 (0/5)</button>
-        <button class="skill-btn shield-ready" id="earplugBtn">🎧 静音耳塞 ×1</button>
+        <button class="skill-btn disabled" id="superBtn">
+          <span class="s-main">🔊 震楼大招 (0/5)</span>
+          <span class="s-sub">一键秒清所有电钻</span>
+        </button>
+        <button class="skill-btn shield-ready" id="earplugBtn">
+          <span class="s-main">🎧 无敌耳塞 ×1</span>
+          <span class="s-sub">5秒免疫扣血</span>
+        </button>
       </div>
 
       <div class="overlay" id="overlay">
@@ -205,19 +213,19 @@
 
       const ready = state.superCharge >= SUPER_CHARGE_NEEDED;
       superBtn.className = 'skill-btn ' + (ready ? 'ready' : 'disabled');
-      superBtn.textContent = ready
-        ? '🔊 释放超级震楼器!'
-        : `🔊 震楼器 (${state.superCharge}/${SUPER_CHARGE_NEEDED})`;
+      superBtn.innerHTML = ready
+        ? '<span class="s-main">🔊 点我全楼秒清!</span><span class="s-sub">一键震飞全部电钻工</span>'
+        : `<span class="s-main">🔊 震楼大招 (${state.superCharge}/${SUPER_CHARGE_NEEDED})</span><span class="s-sub">抓满5个一键清场</span>`;
 
       if (state.earplugsTimer > 0) {
         earplugBtn.className = 'skill-btn shield-ready';
-        earplugBtn.textContent = `🎧 降噪中 ${state.earplugsTimer.toFixed(1)}s`;
+        earplugBtn.innerHTML = `<span class="s-main">🎧 免疫扣血 ${state.earplugsTimer.toFixed(1)}s</span><span class="s-sub">漏抓/误伤都不掉血</span>`;
       } else if (state.earplugsLeft > 0) {
         earplugBtn.className = 'skill-btn shield-ready';
-        earplugBtn.textContent = `🎧 静音耳塞 ×${state.earplugsLeft}`;
+        earplugBtn.innerHTML = `<span class="s-main">🎧 无敌耳塞 ×${state.earplugsLeft}</span><span class="s-sub">5秒免疫掉血</span>`;
       } else {
         earplugBtn.className = 'skill-btn disabled';
-        earplugBtn.textContent = '🎧 耳塞已用完';
+        earplugBtn.innerHTML = '<span class="s-main">🎧 无敌耳塞已用</span><span class="s-sub">本局限用1次</span>';
       }
     }
 
@@ -393,11 +401,18 @@
         ctx.restore();
       }
 
-      // Earplugs cyan aura border
+      // Earplugs cyan aura border + clear top shield label
       if (state.earplugsTimer > 0 && state.status === 'playing') {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
-        ctx.lineWidth = 12;
-        ctx.strokeRect(6, 6, WORLD_W - 12, WORLD_H - 12);
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, WORLD_W - 14, WORLD_H - 14);
+        ctx.fillStyle = 'rgba(2, 132, 199, 0.92)';
+        drawRoundRect(WORLD_W / 2 - 155, 166, 310, 42, 21);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 21px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`🎧 免疫扣血保护中 ${state.earplugsTimer.toFixed(1)}s`, WORLD_W / 2, 194);
       }
     }
 
@@ -431,6 +446,10 @@
               <b style="color:#fbbf24;">别拍！</b>
               <span>剁馅好阿姨</span>
             </div>
+          </div>
+          <div style="font-size:11.5px;color:#cbd5e1;background:rgba(255,255,255,0.06);border-radius:10px;padding:8px 10px;margin-bottom:16px;line-height:1.6;">
+            🔊 <b>震楼大招</b>：连抓 5 个满格，点一下全楼秒清<br/>
+            🎧 <b>无敌耳塞</b>：点一下 5 秒内漏抓/误伤都不扣血
           </div>
           <button class="btn" id="startBtn">开抓！守护楼栋清静 (45s)</button>
           <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
