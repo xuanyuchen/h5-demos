@@ -19,10 +19,38 @@
     }
     canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
 
+    /* Bottom Cyber Power-up Bar */
+    .item-bar {
+      position: absolute; left: 16px; right: 16px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      z-index: 15; display: flex; justify-content: center;
+    }
+    .mag-btn {
+      width: 100%; border: 2px solid #00f5ff; border-radius: 14px;
+      background: rgba(9, 18, 36, 0.9); color: #fff;
+      padding: 9px 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between;
+      box-shadow: 0 0 20px rgba(0, 245, 255, 0.35);
+      transition: transform 0.1s ease, opacity 0.2s ease;
+    }
+    .mag-btn:active { transform: scale(0.97); }
+    .mag-btn.active {
+      background: linear-gradient(135deg, rgba(0,245,255,0.28), rgba(255,43,214,0.28));
+      border-color: #ffe600; box-shadow: 0 0 24px rgba(0,245,255,0.7);
+    }
+    .mag-btn.empty { opacity: 0.45; border-color: rgba(255,255,255,0.2); box-shadow: none; }
+    .mag-left { text-align: left; }
+    .mag-title { font-size: 14.5px; font-weight: 900; color: #00f5ff; }
+    .mag-sub { font-size: 11.5px; color: #cbd5e1; margin-top: 2px; }
+    .mag-count {
+      font-size: 15px; font-weight: 900; padding: 4px 11px; border-radius: 999px;
+      background: #00f5ff; color: #070914;
+    }
+
     .overlay {
       position: absolute; inset: 0; z-index: 25;
       background: rgba(7, 9, 20, 0.8); backdrop-filter: blur(4px);
-      display: flex; align-items: center; justify-content: center; padding: 20px;
+      display: flex; align-items: center; justify-content: center; padding: 18px;
     }
     .overlay.hidden { display: none; }
     .card {
@@ -35,28 +63,23 @@
       font-size: 12px; font-weight: 800; margin-bottom: 8px;
       background: rgba(255, 43, 214, 0.22); color: #ff6be6;
     }
-    .card h1 { margin: 0 0 8px; font-size: 24px; color: #00f5ff; }
+    .card h1 { margin: 0 0 8px; font-size: 23px; color: #00f5ff; }
     .card p { margin: 0 0 12px; font-size: 13px; color: #cbd5e1; line-height: 1.5; }
-    .sprites-row {
-      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 12px;
+    .sprites-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 12px;
     }
     .sp-cell {
       background: rgba(255,255,255,0.06); border: 1px solid rgba(0,245,255,0.22);
-      border-radius: 10px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      border-radius: 10px; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 3px;
     }
-    .sp-cell img { width: 42px; height: 42px; object-fit: contain; image-rendering: pixelated; }
-    .sp-cell span { font-size: 10px; color: #94a3b8; }
-    .special-row {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; text-align: left;
+    .sp-cell img { width: 46px; height: 42px; object-fit: contain; image-rendering: pixelated; }
+    .sp-cell span { font-size: 10.5px; color: #cbd5e1; font-weight: 700; }
+    .tip-box {
+      background: rgba(0,245,255,0.1); border: 1.5px solid rgba(0,245,255,0.4);
+      border-radius: 11px; padding: 9px 10px; margin-bottom: 14px;
+      font-size: 12.5px; color: #e2e8f0; line-height: 1.45; text-align: left;
     }
-    .sp-card {
-      border-radius: 11px; padding: 8px 10px;
-    }
-    .sp-hard { background: rgba(255,59,48,0.16); border: 1.5px solid rgba(255,59,48,0.5); }
-    .sp-easy { background: rgba(48,209,88,0.16); border: 1.5px solid rgba(48,209,88,0.5); }
-    .sp-card b { display: block; font-size: 13px; margin-bottom: 2px; }
-    .sp-card span { font-size: 11.5px; color: #e2e8f0; line-height: 1.3; display: block; }
-    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
     .stat { background: rgba(255,255,255,0.07); border-radius: 10px; padding: 10px 4px; }
     .stat b { display: block; font-size: 20px; color: #00f5ff; }
     .stat span { font-size: 11px; color: #94a3b8; }
@@ -72,6 +95,17 @@
   <div class="shell">
     <div class="frame">
       <canvas id="canvas"></canvas>
+
+      <div class="item-bar" id="itemBar" style="display:none;">
+        <button class="mag-btn" id="magBtn">
+          <div class="mag-left">
+            <div class="mag-title" id="magTitle">🧲 磁吸防抖支架</div>
+            <div class="mag-sub" id="magSub">开启后下 3 个放歪也能自动吸稳</div>
+          </div>
+          <span class="mag-count" id="magCount">×1</span>
+        </button>
+      </div>
+
       <div class="overlay" id="overlay">
         <div class="card" id="card"></div>
       </div>
@@ -83,9 +117,10 @@
       WORLD_W,
       WORLD_H,
       DESK_Y,
-      getComboTier,
+      getHeightStage,
       createStackGame,
       startStackGame,
+      activateMagnet,
       dropCurrentBlock,
       stepStackGame,
       evaluateStackResult
@@ -95,9 +130,14 @@
     const ctx = canvas.getContext('2d');
     const overlay = document.getElementById('overlay');
     const card = document.getElementById('card');
+    const itemBar = document.getElementById('itemBar');
+    const magBtn = document.getElementById('magBtn');
+    const magTitle = document.getElementById('magTitle');
+    const magSub = document.getElementById('magSub');
+    const magCount = document.getElementById('magCount');
 
     const sprites = {};
-    for (const k of ['box', 'keyboard', 'crt', 'cat']) {
+    for (const k of ['box', 'keyboard', 'crt', 'cat', 'wide_monitor', 'tall_pc']) {
       const img = new Image();
       img.src = `./assets/${k}.png`;
       sprites[k] = img;
@@ -113,15 +153,18 @@
       { x: 640, w: 80, h: 500, c: '#10162f', neon: '#ff9f0a' }
     ];
     const rains = Array.from({ length: 44 }, (_, i) => ({
-      x: (i * 37) % WORLD_W,
-      y: (i * 71) % WORLD_H,
-      len: 18 + (i % 4) * 8,
-      spd: 420 + (i % 5) * 90
+      x: (i * 37) % WORLD_W, y: (i * 71) % WORLD_H,
+      len: 18 + (i % 4) * 8, spd: 420 + (i % 5) * 90
+    }));
+    const stars = Array.from({ length: 55 }, (_, i) => ({
+      x: (i * 131) % WORLD_W, y: (i * 89) % (WORLD_H * 0.78),
+      sz: (i % 3 === 0) ? 5 : 3, phase: i * 0.7
     }));
     const cars = [
       { x: 100, y: 540, vx: 130, c: '#00f5ff' },
       { x: 600, y: 420, vx: -165, c: '#ff2bd6' },
-      { x: 280, y: 310, vx: 110, c: '#ffe600' }
+      { x: 280, y: 310, vx: 115, c: '#ffe600' },
+      { x: 460, y: 240, vx: -190, c: '#30d158' }
     ];
 
     let state = createStackGame();
@@ -143,18 +186,62 @@
       state = dropCurrentBlock(state);
     });
 
+    magBtn.addEventListener('click', e => {
+      e.stopPropagation();
+      state = activateMagnet(state);
+      updateMagnetButton();
+    });
+
+    function updateMagnetButton() {
+      if (state.status !== 'playing') {
+        itemBar.style.display = 'none';
+        return;
+      }
+      itemBar.style.display = 'flex';
+      if (state.magnetActiveLeft > 0) {
+        magBtn.className = 'mag-btn active';
+        magTitle.textContent = `🧲 磁吸防抖生效中！`;
+        magSub.textContent = `接下来 ${state.magnetActiveLeft} 个放歪也能自动吸稳`;
+        magCount.textContent = `剩 ${state.magnetActiveLeft} 次`;
+      } else if (state.magnetItems > 0) {
+        magBtn.className = 'mag-btn';
+        magTitle.textContent = '🧲 磁吸防抖支架（点击开启）';
+        magSub.textContent = '后 3 个没放平衡也能自动吸回居中';
+        magCount.textContent = `×${state.magnetItems}`;
+      } else {
+        magBtn.className = 'mag-btn empty';
+        magTitle.textContent = '🧲 磁吸防抖支架（暂无）';
+        magSub.textContent = '3连PERFECT 或每过 5 层自动赠送';
+        magCount.textContent = '0';
+      }
+    }
+
     function drawBackground(dt, now) {
-      const tier = getComboTier(state.combo).tier;
+      const { stage } = getHeightStage(state.floors);
+
+      // Evolving Sky Gradient by Milestone Stage (0 -> 5 -> 10 -> 15 -> 20)!
       const g = ctx.createLinearGradient(0, 0, 0, WORLD_H);
-      if (tier >= 4) {
-        // GOD MODE: vibrant cyber-gold/magenta midnight aurora!
-        g.addColorStop(0, '#140829');
-        g.addColorStop(0.55, '#2b0f47');
-        g.addColorStop(1, '#122244');
-      } else if (tier >= 3) {
-        g.addColorStop(0, '#0d0924');
-        g.addColorStop(0.55, '#1d1245');
-        g.addColorStop(1, '#1c1842');
+      if (stage >= 4) {
+        // 20+ Floors: Deep Cyber Space Nebula!
+        g.addColorStop(0, '#04020d');
+        g.addColorStop(0.45, '#190838');
+        g.addColorStop(0.85, '#091f3e');
+        g.addColorStop(1, '#040914');
+      } else if (stage === 3) {
+        // 15+ Floors: Stratosphere Cyber Aurora!
+        g.addColorStop(0, '#05081a');
+        g.addColorStop(0.5, '#161142');
+        g.addColorStop(1, '#102d4a');
+      } else if (stage === 2) {
+        // 10+ Floors: Above Neon Clouds + Giant Cyber Moon!
+        g.addColorStop(0, '#0a0922');
+        g.addColorStop(0.55, '#251447');
+        g.addColorStop(1, '#18244a');
+      } else if (stage === 1) {
+        // 5+ Floors: High-Altitude Neon City!
+        g.addColorStop(0, '#080c1f');
+        g.addColorStop(0.55, '#171c45');
+        g.addColorStop(1, '#261442');
       } else {
         g.addColorStop(0, '#070914');
         g.addColorStop(0.55, '#121833');
@@ -163,56 +250,104 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-      // Shooting stars in Overdrive / God Mode
-      if (tier >= 3) {
-        ctx.strokeStyle = tier >= 4 ? '#ffe600' : '#00f5ff';
+      // Stage 2+ (10F): Giant Pixel Neon Moon
+      if (stage >= 2 && stage < 4) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(255, 43, 214, 0.16)';
+        ctx.beginPath(); ctx.arc(540, 290, 122, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff6be6';
+        ctx.beginPath(); ctx.arc(540, 290, 86, 0, Math.PI * 2); ctx.fill();
+        // Synthwave pixel scanlines across moon
+        ctx.fillStyle = '#1d113b';
+        for (let y = 260; y < 375; y += 16) ctx.fillRect(450, y, 180, 5);
+        ctx.restore();
+      }
+
+      // Stage 3+ (15F): Twinkling Stars + Shooting Meteors!
+      if (stage >= 3) {
+        for (const s of stars) {
+          const a = 0.4 + Math.sin(now / 260 + s.phase) * 0.4;
+          ctx.fillStyle = `rgba(255, 255, 255, ${a})`;
+          ctx.fillRect(s.x, s.y, s.sz, s.sz);
+        }
+        ctx.strokeStyle = stage >= 4 ? '#ffe600' : '#00f5ff';
         ctx.lineWidth = 4;
-        for (let i = 0; i < (tier >= 4 ? 5 : 2); i++) {
-          const sx = ((now * 0.45 + i * 210) % (WORLD_W + 200)) - 100;
-          const sy = 140 + ((i * 117) % 340);
-          ctx.beginPath();
-          ctx.moveTo(sx, sy);
-          ctx.lineTo(sx - 56, sy + 24);
-          ctx.stroke();
+        for (let i = 0; i < (stage >= 4 ? 5 : 3); i++) {
+          const sx = ((now * 0.42 + i * 210) % (WORLD_W + 220)) - 100;
+          const sy = 150 + ((i * 117) % 360);
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - 64, sy + 28); ctx.stroke();
         }
       }
 
-      const paraY = -state.cameraY * 0.25;
-      for (const b of buildings) {
-        const by = WORLD_H - b.h + paraY;
-        ctx.fillStyle = b.c;
-        ctx.fillRect(b.x, by, b.w, b.h + 400);
-        // Neon roof pulses in high combo
-        ctx.fillStyle = tier >= 4 && Math.floor(now / 140) % 2 === 0 ? '#ffe600' : b.neon;
-        ctx.fillRect(b.x, by, b.w, 6);
-        for (let wy = by + 24; wy < WORLD_H + 100; wy += 32) {
-          for (let wx = b.x + 12; wx < b.x + b.w - 16; wx += 22) {
-            if (((wx + wy) % 5) !== 0) {
-              ctx.fillStyle = ((wx * wy) % 7 === 0) ? b.neon : 'rgba(148, 163, 184, 0.25)';
-              ctx.fillRect(wx, wy, 10, 14);
+      // Stage 4 (20F): Floating Pixel Cyber Orbital Space Station + Planet Ring!
+      if (stage >= 4) {
+        ctx.save();
+        // Glowing ringed cyber planet
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.arc(170, 320, 62, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#00f5ff';
+        ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.ellipse(170, 320, 118, 26, -0.25, 0, Math.PI * 2); ctx.stroke();
+        // Floating orbital station right side
+        const sy = 270 + Math.sin(now / 500) * 12;
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(470, sy, 140, 26);
+        ctx.fillStyle = '#00f5ff';
+        ctx.fillRect(430, sy - 24, 34, 74);
+        ctx.fillRect(616, sy - 24, 34, 74);
+        ctx.fillStyle = '#ff2bd6';
+        ctx.fillRect(528, sy + 6, 24, 14);
+        ctx.restore();
+      }
+
+      // Parallax pixel skyline (recedes far below as you climb past 10F!)
+      const paraY = -state.cameraY * 0.3;
+      if (stage < 4) {
+        for (const b of buildings) {
+          const by = WORLD_H - b.h + paraY;
+          ctx.fillStyle = b.c;
+          ctx.fillRect(b.x, by, b.w, b.h + 500);
+          ctx.fillStyle = stage >= 1 && Math.floor(now / 180) % 2 === 0 ? '#ffe600' : b.neon;
+          ctx.fillRect(b.x, by, b.w, 6);
+          for (let wy = by + 24; wy < WORLD_H + 100; wy += 32) {
+            for (let wx = b.x + 12; wx < b.x + b.w - 16; wx += 22) {
+              if (((wx + wy) % (stage >= 1 ? 3 : 5)) !== 0) {
+                ctx.fillStyle = ((wx * wy) % 7 === 0) ? b.neon : 'rgba(148, 163, 184, 0.28)';
+                ctx.fillRect(wx, wy, 10, 14);
+              }
             }
           }
         }
       }
 
+      // Stage 2 (10F): Glowing cyber cloud bank
+      if (stage === 2) {
+        ctx.fillStyle = 'rgba(0, 245, 255, 0.12)';
+        for (let cx = -40; cx < WORLD_W + 80; cx += 130) {
+          ctx.fillRect(cx + Math.sin(now / 1200 + cx) * 12, 860, 160, 42);
+        }
+      }
+
+      // Flying neon cyber cars (faster from stage 1+)
+      const carMult = stage >= 1 ? 1.55 : 1.0;
       for (const c of cars) {
-        c.x += c.vx * dt * (tier >= 3 ? 1.5 : 1);
+        c.x += c.vx * dt * carMult;
         if (c.x > WORLD_W + 40) c.x = -40;
         if (c.x < -40) c.x = WORLD_W + 40;
         ctx.fillStyle = c.c;
-        ctx.fillRect(c.x, c.y + paraY * 0.6, 24, 6);
+        ctx.fillRect(c.x, c.y + paraY * 0.45, 24, 6);
         ctx.fillStyle = '#fff';
-        ctx.fillRect(c.x + (c.vx > 0 ? 20 : 0), c.y + paraY * 0.6, 4, 6);
+        ctx.fillRect(c.x + (c.vx > 0 ? 20 : 0), c.y + paraY * 0.45, 4, 6);
       }
 
-      ctx.strokeStyle = tier >= 4 ? 'rgba(255, 230, 0, 0.3)' : 'rgba(0, 245, 255, 0.22)';
-      ctx.lineWidth = 2;
-      for (const r of rains) {
-        r.y = (r.y + r.spd * dt) % WORLD_H;
-        ctx.beginPath();
-        ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - 4, r.y + r.len);
-        ctx.stroke();
+      // Rain below stratosphere (stage < 3)
+      if (stage < 3) {
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.22)';
+        ctx.lineWidth = 2;
+        for (const r of rains) {
+          r.y = (r.y + r.spd * dt) % WORLD_H;
+          ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 4, r.y + r.len); ctx.stroke();
+        }
       }
     }
 
@@ -229,98 +364,32 @@
       ctx.fillRect(0, DESK_Y + 10, WORLD_W, 14);
     }
 
-    function drawSpecialPixelBlock(b) {
-      const hw = b.w / 2;
-      const hh = b.h / 2;
-
-      if (b.kind === 'tall_cup') {
-        // Tall, narrow pixel iced Americano / energy tower cup (RED HIGH-RISK x2!)
-        // Straw
-        ctx.fillStyle = '#ff2bd6';
-        ctx.fillRect(-6, -hh - 14, 12, 26);
-        // Dome lid
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillRect(-hw + 4, -hh + 8, b.w - 8, 18);
-        ctx.fillStyle = '#94a3b8';
-        ctx.fillRect(-hw, -hh + 22, b.w, 10);
-        // Cup body
-        ctx.fillStyle = '#3b2417';
-        ctx.fillRect(-hw + 6, -hh + 32, b.w - 12, b.h - 32);
-        // Iced coffee gradient layers
-        ctx.fillStyle = '#7c4a2d';
-        ctx.fillRect(-hw + 12, -hh + 42, b.w - 24, 58);
-        // Pixel ice cubes
-        ctx.fillStyle = 'rgba(200, 245, 255, 0.78)';
-        ctx.fillRect(-26, -hh + 48, 22, 22);
-        ctx.fillRect(8, -hh + 56, 20, 20);
-        // Neon warning sleeve
-        ctx.fillStyle = '#ff3b30';
-        ctx.fillRect(-hw + 4, 8, b.w - 8, 46);
-        ctx.fillStyle = '#ffe600';
-        ctx.font = '900 22px monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText('×2', 0, 38);
-        // Pixel outline
-        ctx.strokeStyle = '#ff5c52';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(-hw + 4, -hh + 22, b.w - 8, b.h - 22);
-      } else if (b.kind === 'wide_pad') {
-        // Wide, sturdy neon RGB desk stabilizer plate (GREEN EASY RESCUE!)
-        ctx.fillStyle = '#0f2922';
-        ctx.fillRect(-hw, -hh, b.w, b.h);
-        // Glowing emerald RGB top & bottom trim
-        ctx.fillStyle = '#30d158';
-        ctx.fillRect(-hw, -hh, b.w, 10);
-        ctx.fillRect(-hw, hh - 10, b.w, 10);
-        // Side chevron accents
-        ctx.fillStyle = '#00f5ff';
-        ctx.fillRect(-hw + 12, -10, 18, 20);
-        ctx.fillRect(hw - 30, -10, 18, 20);
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '900 20px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText('稳盘宽板 · 好叠!', 0, 7);
-        ctx.strokeStyle = '#30d158';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(-hw, -hh, b.w, b.h);
-      }
-    }
-
     function drawBlock(b, rot = 0) {
+      const img = sprites[b.kind];
+      if (!img || !img.complete || img.naturalWidth === 0) return;
       ctx.save();
       ctx.translate(b.x, b.y + b.h / 2);
       ctx.rotate(rot);
-      if (b.kind === 'tall_cup' || b.kind === 'wide_pad') {
-        drawSpecialPixelBlock(b);
-      } else {
-        const img = sprites[b.kind];
-        if (img && img.complete && img.naturalWidth > 0) {
-          ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(img, -b.w / 2, -b.h / 2, b.w, b.h);
-        }
-      }
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, -b.w / 2, -b.h / 2, b.w, b.h);
       ctx.restore();
     }
 
     function drawHud(now) {
-      const tierInfo = getComboTier(state.combo);
+      const stageInfo = getHeightStage(state.floors);
 
-      // Escalating full-screen neon border aura!
-      if (tierInfo.tier >= 3 && state.status === 'playing') {
-        const pulse = 0.55 + Math.sin(now / 70) * 0.35;
-        ctx.save();
-        ctx.strokeStyle = tierInfo.tier >= 4
-          ? (Math.floor(now / 120) % 2 === 0 ? `rgba(255,230,0,${pulse})` : `rgba(255,43,214,${pulse})`)
-          : `rgba(255,43,214,${pulse})`;
-        ctx.lineWidth = tierInfo.tier >= 4 ? 20 : 12;
-        ctx.strokeRect(10, 10, WORLD_W - 20, WORLD_H - 20);
-        ctx.restore();
+      // Magnet active cyan border glow
+      if (state.magnetActiveLeft > 0) {
+        const a = 0.45 + Math.sin(now / 90) * 0.25;
+        ctx.strokeStyle = `rgba(0, 245, 255, ${a})`;
+        ctx.lineWidth = 14;
+        ctx.strokeRect(7, 7, WORLD_W - 14, WORLD_H - 14);
       }
 
       ctx.fillStyle = 'rgba(10, 14, 30, 0.86)';
       ctx.fillRect(24, 24, WORLD_W - 48, 96);
-      ctx.strokeStyle = tierInfo.tier >= 3 ? tierInfo.color : '#00f5ff';
-      ctx.lineWidth = tierInfo.tier >= 3 ? 4 : 3;
+      ctx.strokeStyle = state.floors >= 15 ? '#ffe600' : state.floors >= 5 ? '#ff2bd6' : '#00f5ff';
+      ctx.lineWidth = 3;
       ctx.strokeRect(24, 24, WORLD_W - 48, 96);
 
       ctx.fillStyle = '#00f5ff';
@@ -329,23 +398,13 @@
       ctx.fillText(`${state.floors} 层`, 48, 74);
       ctx.fillStyle = '#94a3b8';
       ctx.font = 'bold 16px sans-serif';
-      ctx.fillText('当前塔高', 48, 104);
+      ctx.fillText(stageInfo.name, 48, 104);
 
-      if (state.combo >= 1) {
-        const sc = tierInfo.tier >= 3 ? 1 + Math.sin(now / 75) * 0.08 : 1;
-        ctx.save();
-        ctx.translate(WORLD_W / 2, 68);
-        ctx.scale(sc, sc);
-        ctx.fillStyle = tierInfo.color;
+      if (state.combo >= 2) {
+        ctx.fillStyle = '#ff6be6';
         ctx.font = '900 24px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(tierInfo.badge, 0, 0);
-        if (tierInfo.mult > 1) {
-          ctx.fillStyle = '#ffffff';
-          ctx.font = 'bold 15px sans-serif';
-          ctx.fillText(`${tierInfo.mult} 倍得分狂飙中!`, 0, 24);
-        }
-        ctx.restore();
+        ctx.fillText(`⚡ 连击 ×${state.combo}`, WORLD_W / 2, 78);
       }
 
       ctx.fillStyle = '#ffe600';
@@ -356,63 +415,54 @@
       ctx.font = 'bold 16px sans-serif';
       ctx.fillText('摸鱼得分', WORLD_W - 48, 104);
 
-      // Current block difficulty banner under HUD!
-      if (state.currentBlock && !state.currentBlock.dropping) {
-        const cb = state.currentBlock;
-        if (cb.diff === 'hard') {
-          ctx.fillStyle = 'rgba(220, 38, 38, 0.9)';
-          ctx.fillRect(WORLD_W / 2 - 180, 134, 360, 38);
-          ctx.fillStyle = '#ffe600';
-          ctx.font = '900 20px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('⚠️ 细长高危杯！稳住拿双倍分 ×2', WORLD_W / 2, 160);
-        } else if (cb.diff === 'easy') {
-          ctx.fillStyle = 'rgba(22, 163, 74, 0.92)';
-          ctx.fillRect(WORLD_W / 2 - 175, 134, 350, 38);
-          ctx.fillStyle = '#ffffff';
-          ctx.font = '900 20px sans-serif';
-          ctx.textAlign = 'center';
-          ctx.fillText('🟩 超宽稳盘板来救场！放心叠！', WORLD_W / 2, 160);
-        }
-      }
-
-      if (state.floors === 0 && state.status === 'playing') {
-        ctx.fillStyle = 'rgba(0, 245, 255, 0.92)';
-        ctx.font = '900 24px sans-serif';
+      // Milestone Celebration Banner (5F / 10F / 15F / 20F)!
+      if (state.milestoneBanner) {
+        const b = state.milestoneBanner;
+        const alpha = Math.min(1, b.life * 1.4);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = 'rgba(12, 16, 36, 0.94)';
+        ctx.fillRect(40, 140, WORLD_W - 80, 96);
+        ctx.strokeStyle = b.color;
+        ctx.lineWidth = 4;
+        ctx.strokeRect(40, 140, WORLD_W - 80, 96);
+        ctx.fillStyle = b.color;
+        ctx.font = '900 28px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('👇 轻点屏幕任意处，精准松爪叠高！', WORLD_W / 2, WORLD_H - 60);
+        ctx.fillText(b.title, WORLD_W / 2, 184);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 18px sans-serif';
+        ctx.fillText(b.sub, WORLD_W / 2, 218);
+        ctx.restore();
       }
     }
 
     function renderOverlay() {
       if (state.status === 'playing') {
         overlay.classList.add('hidden');
+        updateMagnetButton();
         return;
       }
       overlay.classList.remove('hidden');
+      updateMagnetButton();
 
       if (state.status === 'idle') {
         card.innerHTML = `
           <div class="badge">16-bit 深夜赛博像素</div>
           <h1>摸鱼叠高塔</h1>
-          <p>点击松开霓虹机械爪，连击 3 次进<b>⚡霓虹超频(2倍)</b>，连击 5 次触发<b>👑赛博封神(3倍+天雷)</b>！</p>
-          <div class="sprites-row">
+          <p>随机掉落 6 种赛博工位物件，冲破 <b>5 / 10 / 15 / 20 层</b> 解锁霓虹云海与太空站！</p>
+          <div class="sprites-grid">
             <div class="sp-cell"><img src="./assets/box.png" /><span>快递箱</span></div>
             <div class="sp-cell"><img src="./assets/keyboard.png" /><span>RGB键盘</span></div>
             <div class="sp-cell"><img src="./assets/crt.png" /><span>CRT屏</span></div>
-            <div class="sp-cell"><img src="./assets/cat.png" /><span>赛博黑猫</span></div>
+            <div class="sp-cell"><img src="./assets/cat.png" /><span>墨镜黑猫</span></div>
+            <div class="sp-cell" style="border-color:#30d158;"><img src="./assets/wide_monitor.png" /><span>49寸带鱼屏</span></div>
+            <div class="sp-cell" style="border-color:#ff5c52;"><img src="./assets/tall_pc.png" /><span>水冷塔 ×2分</span></div>
           </div>
-          <div class="special-row">
-            <div class="sp-card sp-hard">
-              <b style="color:#ff6961;">⚠️ 细长冰美式</b>
-              <span>又细又高难叠，稳住拿双倍分！</span>
-            </div>
-            <div class="sp-card sp-easy">
-              <b style="color:#30d158;">🟩 超宽稳盘板</b>
-              <span>关键时刻救场，把塔面铺宽！</span>
-            </div>
+          <div class="tip-box">
+            🧲 <b>磁吸防抖支架（主动道具）</b>：开局送 1 个，每 3 连击或过 5/10/15 层再送！点击开启后，<b>下 3 个放歪也能自动吸稳</b>！
           </div>
-          <button class="btn" id="startBtn">开叠！冲破赛博夜空</button>
+          <button class="btn" id="startBtn">开叠！冲向赛博太空站</button>
           <a class="back-link" href="../index.html">← 返回互动 Demo 总入口</a>
         `;
         document.getElementById('startBtn').addEventListener('click', () => {
@@ -446,7 +496,12 @@
       lastTs = ts;
 
       const prevStatus = state.status;
+      const prevMag = state.magnetItems;
+      const prevActive = state.magnetActiveLeft;
       state = stepStackGame(state, dt);
+      if (state.magnetItems !== prevMag || state.magnetActiveLeft !== prevActive) {
+        updateMagnetButton();
+      }
       if (state.status !== prevStatus) {
         setTimeout(() => renderOverlay(), 750);
       }
@@ -465,7 +520,21 @@
       drawDesk();
       for (const b of state.tower) drawBlock(b, 0);
 
-      // Vertical cyber lightning bolts on high combos!
+      // Magnetic tractor beam when magnetActiveLeft > 0!
+      if (state.magnetActiveLeft > 0 && state.currentBlock) {
+        const topX = state.tower.length > 0 ? state.tower[state.tower.length - 1].x : WORLD_W / 2;
+        const topY = state.tower.length > 0 ? state.tower[state.tower.length - 1].y : DESK_Y;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(0, 245, 255, 0.55)';
+        ctx.lineWidth = 6;
+        ctx.setLineDash([12, 10]);
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.lineTo(state.currentBlock.x, state.currentBlock.y + state.currentBlock.h);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       for (const bolt of state.bolts) {
         const ratio = Math.max(0, bolt.life / bolt.maxLife);
         ctx.save();
@@ -488,7 +557,7 @@
       if (state.currentBlock) {
         const cb = state.currentBlock;
         if (!cb.dropping) {
-          ctx.strokeStyle = cb.diff === 'hard' ? '#ff5c52' : cb.diff === 'easy' ? '#30d158' : '#00f5ff';
+          ctx.strokeStyle = cb.diff === 'tall' ? '#ff5c52' : cb.diff === 'wide' ? '#30d158' : '#00f5ff';
           ctx.lineWidth = 4;
           ctx.beginPath();
           ctx.moveTo(cb.x, state.cameraY);
@@ -522,7 +591,7 @@
       for (const f of state.floats) {
         ctx.save();
         ctx.globalAlpha = Math.min(1, f.life * 1.2);
-        ctx.font = '900 28px monospace';
+        ctx.font = '900 26px monospace';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#070914';
         ctx.lineWidth = 6;
