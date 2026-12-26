@@ -10,9 +10,13 @@ export const BLOCK_TYPES = [
   { id: 'keyboard', label: 'RGB办公键盘', w: 224, h: 114, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'crt', label: '办公显示器', w: 196, h: 170, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'folder_stack', label: '三色文件夹堆', w: 214, h: 128, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'desk_fan', label: '工位小风扇', w: 164, h: 178, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'coffee', label: '续命热咖啡', w: 162, h: 148, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'snack_box', label: '摸鱼零食盒', w: 204, h: 168, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'nap_pillow', label: '午休小抱枕', w: 216, h: 148, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'succulent', label: '多肉小盆栽', w: 152, h: 192, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'tablet', label: '追剧小平板', w: 214, h: 172, diff: 'normal', scoreMult: 1, slippery: false },
+  { id: 'lunch_box', label: '双层便当盒', w: 196, h: 162, diff: 'normal', scoreMult: 1, slippery: false },
   { id: 'tea_tray', label: '下午茶托盘', w: 268, h: 118, diff: 'slippery', scoreMult: 1.5, slippery: true },
   { id: 'tall_boba', label: '巨无霸珍奶', w: 106, h: 222, diff: 'tall', scoreMult: 2, slippery: false }
 ];
